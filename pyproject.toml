@@ -1,0 +1,8 @@
+[project]
+name = "tachyonpulse"
+version = "0.1.0"
+description = "Zero-overhead production async & thread profiler built on Python 3.15 Tachyon"
+requires-python = ">=3.15"
+
+[project.scripts]
+tachyonpulse = "tachyonpulse.cli:main"
