@@ -9,3 +9,7 @@ build/
 node_modules/
 *.html
 profiles/
+.pytest_cache/
+*.bin
+stacks*.txt
+*.db

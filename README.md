@@ -31,12 +31,32 @@ new Tachyon sampling profiler (`profiling.sampling`, PEP 799).
 | 4 | Hung-process snapshots | Search, blocker alerts, HTML reports |
 
 ## Requirements
-- Python 3.15+
+- Python **3.15** for both TachyonPulse and the target app (Tachyon only attaches to the same minor version).
+- Windows: run the terminal **as Administrator** (reading another process's memory needs debug privilege).
+  Linux: root, `CAP_SYS_PTRACE` or `ptrace_scope=0`. macOS: root.
+
+## Setup (Windows, PowerShell)
+```powershell
+winget install --id=astral-sh.uv -e
+uv python install 3.15
+uv venv --python 3.15
+.venv\Scripts\activate
+uv pip install pytest
+```
 
 ## Quick start
-```bash
-python -m tachyonpulse attach <PID>
+```powershell
+python -m tachyonpulse attach <PID> -d 10 -o stacks.txt
+python -m tachyonpulse attach <PID> --async-aware
 ```
+Output is folded stacks (`main;handler;json_loads 42`): one line per unique call stack with its sample count.
+
+## Tests
+```powershell
+python -m pytest
+```
+
+Daily log: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ---
 Infotact Solutions internship project — Python Development, Batch 24.1, Group 6.

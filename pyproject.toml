@@ -6,3 +6,10 @@ requires-python = ">=3.15"
 
 [project.scripts]
 tachyonpulse = "tachyonpulse.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
