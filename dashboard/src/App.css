@@ -1,0 +1,40 @@
+:root { font: 15px/1.5 system-ui, sans-serif; color: #1c2430; background: #f5f6f8; }
+* { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+body { margin: 0; }
+h1 { font-size: 1.3rem; margin: 0 0 16px; }
+h2 { font-size: 1.2rem; margin: 0 0 16px; }
+h3 { font-size: 1rem; margin: 0 0 8px; }
+
+.layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+aside { background: #fff; border-right: 1px solid #d9dde3; padding: 20px; }
+main { padding: 24px; }
+section { background: #fff; border: 1px solid #d9dde3; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+
+form { display: grid; gap: 12px; margin-bottom: 28px; }
+label { display: grid; gap: 4px; font-size: 0.87rem; }
+input, select { font: inherit; padding: 7px 8px; border: 1px solid #a9b1bd; border-radius: 4px; background: #fff; }
+button { font: inherit; cursor: pointer; border: 0; border-radius: 4px; padding: 9px 12px; background: #1f4e79; color: #fff; }
+button:disabled { opacity: 0.6; cursor: progress; }
+:focus-visible { outline: 2px solid #2e75b6; outline-offset: 2px; }
+
+ul { list-style: none; margin: 0; padding: 0; }
+.profile { width: 100%; text-align: left; background: none; color: inherit; padding: 8px; }
+.profile:hover { background: #eef1f5; }
+.profile[aria-current='true'] { background: #dce8f4; }
+small { display: block; color: #56606e; font-size: 0.8rem; overflow-wrap: anywhere; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid #e6e9ed; }
+.number { font-variant-numeric: tabular-nums; white-space: nowrap; }
+code { font-family: Consolas, monospace; overflow-wrap: anywhere; }
+
+.hint { color: #56606e; margin: 0 0 8px; }
+.ok { color: #1c6b3c; margin: 0; }
+.error { background: #fdecea; color: #8f1d14; border: 1px solid #f0b4ae; border-radius: 6px; padding: 10px 14px; margin: 0 0 16px; }
+.flamegraph { overflow-x: auto; }
+
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; }
+  aside { border-right: 0; border-bottom: 1px solid #d9dde3; }
+}
