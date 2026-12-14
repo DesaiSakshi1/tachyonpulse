@@ -29,3 +29,26 @@
 **Next**
 - Install uv + Python 3.15, run a real `attach` as Administrator against a small script.
 - Build `target_app/app.py` (chaotic FastAPI app).
+
+## 14 Dec 2026
+
+No work was committed on 12 and 13 Dec. Today covered the rest of the Week 1 and Week 2 plan.
+
+**Done**
+- Installed uv and Python 3.15.3. First real attach to a live process: works.
+- `target_app/`: FastAPI app with deliberate bugs (CPU, blocking sleep, hidden json.loads, leak, worker thread).
+- `sampler.py`, `folded.py`, `blocker.py`, `storage.py`, `recorder.py`, `server.py`; CLI `record`, `top`, `blockers`, `serve`.
+- `dashboard/`: React + d3-flame-graph, tested in the browser.
+- 34 tests pass, including a real attach to a live process.
+- Detection check passed: hidden 50 ms sleep found at the exact line (47 to 49 ms).
+- Overhead benchmark written and run: **inconclusive**, noise on battery power is as big as the effect.
+
+**Learned**
+- Attaching to my own process works without Administrator rights on this laptop.
+- Folded stacks lose time information; the Gecko format keeps it.
+- A benchmark needs a control round, or noise looks like a result.
+
+**Next**
+- Repeat the overhead benchmark plugged in with other programs closed.
+- Week 1 write-up for the dashboard (by 17 Dec).
+- Week 3: `diff.py`, then live streaming over WebSockets.

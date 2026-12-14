@@ -30,10 +30,19 @@ new Tachyon sampling profiler (`profiling.sampling`, PEP 799).
 | 3 | Differential analysis (commit A vs B) | Live WebSocket streaming |
 | 4 | Hung-process snapshots | Search, blocker alerts, HTML reports |
 
+## Status
+Weeks 1 and 2 of the plan are built: sampler, async view, blocker detection, SQLite storage, REST API and flamegraph
+dashboard. The 50 ms detection check passes. The "below 2% overhead" goal is **not proven yet**, see
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md). Weeks 3 and 4 are still to do.
+
+![Event-loop blockers and thread flamegraph](docs/images/blockers.jpg)
+![Async view with the full await chain](docs/images/async-flamegraph.jpg)
+
 ## Requirements
 - Python **3.15** for both TachyonPulse and the target app (Tachyon only attaches to the same minor version).
-- Windows: run the terminal **as Administrator** (reading another process's memory needs debug privilege).
-  Linux: root, `CAP_SYS_PTRACE` or `ptrace_scope=0`. macOS: root.
+- Node.js, to build the dashboard.
+- Permission to read the target. On Windows, attaching to an app started by the same user worked from a normal
+  terminal; for other apps use an Administrator terminal. Linux: root, `CAP_SYS_PTRACE` or `ptrace_scope=0`. macOS: root.
 
 ## Setup (Windows, PowerShell)
 ```powershell
@@ -41,22 +50,36 @@ winget install --id=astral-sh.uv -e
 uv python install 3.15
 uv venv --python 3.15
 .venv\Scripts\activate
-uv pip install pytest
+uv pip install -e ".[dev]"
+cd dashboard
+npm install
+npm run build
+cd ..
 ```
 
-## Quick start
+## Try it
 ```powershell
-python -m tachyonpulse attach <PID> -d 10 -o stacks.txt
-python -m tachyonpulse attach <PID> --async-aware
+python -m target_app.app            # terminal 1: demo app with deliberate bugs, prints its PID
+python -m tachyonpulse serve        # terminal 2: open http://localhost:8000 and enter the PID
 ```
-Output is folded stacks (`main;handler;json_loads 42`): one line per unique call stack with its sample count.
+Call `http://127.0.0.1:8001/blocking` a few times while recording, so there is something to find.
 
-## Tests
+Without the dashboard:
+```powershell
+python -m tachyonpulse record <PID> -d 10          # record, analyse and save
+python -m tachyonpulse record <PID> --async-aware  # show await chains
+python -m tachyonpulse top <PROFILE_ID>            # busiest functions
+python -m tachyonpulse blockers <PROFILE_ID>       # event-loop blockers
+python -m tachyonpulse attach <PID> -o stacks.txt  # raw folded stacks in a file
+```
+
+## Tests and benchmark
 ```powershell
 python -m pytest
+python -m benchmarks.overhead
 ```
 
-Daily log: [docs/PROGRESS.md](docs/PROGRESS.md)
+Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Daily log: [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ---
 Infotact Solutions internship project — Python Development, Batch 24.1, Group 6.

@@ -129,6 +129,8 @@ README.md
 2. Tell me today's task (one small, complete piece from the plan below) and explain it simply.
 3. Build it, run it, add/extend a test, run `pytest`.
 4. Update `docs/PROGRESS.md` (date, what was done, what I learned, next step) and README if needed.
+   Also add the day to `docs/VIVA_REPORT.md` (simple words: what, how, why, problems, viva Q&A), then run
+   `python tools/build_report.py` to rebuild `docs/TachyonPulse_Viva_Report.docx`.
 5. Give me the exact commit command with a clear message describing real work, then `git push`.
 6. End with 3 likely viva questions on today's work + short answers.
 
