@@ -1,0 +1,84 @@
+"""Folded stacks: one line per unique stack, `frame1;frame2;frame3 count`."""
+
+import re
+from collections import Counter
+from pathlib import PureWindowsPath
+
+
+def parse(text):
+    """Read folded text into a Counter of {(frame, ...): samples}. Repeated stacks are added up."""
+    stacks = Counter()
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        stack, _, count = line.rpartition(" ")
+        if not stack or not count.isdigit():
+            raise ValueError(f"line {number} is not 'frame;frame count': {line!r}")
+        stacks[tuple(stack.split(";"))] += int(count)
+    return stacks
+
+
+def from_timeline(timeline):
+    """Count the stacks of a timeline and return folded text."""
+    stacks = Counter()
+    for tid, samples in timeline.items():
+        for _time, frames in samples:
+            # PureWindowsPath understands both \ and / separators; built-in modules have no file
+            names = [f"{PureWindowsPath(f.file).name}:{f.func}:{f.line}".removeprefix(":") for f in frames]
+            stacks[";".join([f"tid:{tid}", *names])] += 1
+    return "\n".join(f"{stack} {count}" for stack, count in stacks.items())
+
+
+def function_name(frame):
+    """Drop the line number: 'app.py:cpu:53' -> 'app.py:cpu'.
+
+    asyncio's automatic task names (Task-1, Task-2, ...) become plain '<task>', so
+    a thousand requests draw one bar, not a thousand. Names given by the user stay.
+    """
+    if frame.startswith("tid:"):
+        return frame
+    if frame.startswith("<task>:"):
+        name = frame.removeprefix("<task>:").rpartition(":")[0]
+        return "<task>" if re.fullmatch(r"Task-\d+", name) else f"<task> {name}"
+    name, _, line = frame.rpartition(":")
+    return name if name and line.isdigit() else frame
+
+
+def top_functions(stacks, limit=15):
+    """Return the busiest functions as dicts, sorted by self time.
+
+    self  = samples where the function itself was running (last in the stack)
+    total = samples where it was anywhere in the stack (counted once, even if recursive)
+    """
+    own, total = Counter(), Counter()
+    for stack, count in stacks.items():
+        names = [function_name(frame) for frame in stack]
+        own[names[-1]] += count
+        for name in set(names):
+            if not name.startswith(("tid:", "<task>")):
+                total[name] += count
+    samples = sum(stacks.values())
+    ranked = sorted(total, key=lambda name: (-own[name], -total[name], name))[:limit]
+    return [
+        {"function": name, "self": own[name], "total": total[name], "self_pct": round(100 * own[name] / samples, 1)}
+        for name in ranked
+    ]
+
+
+def to_tree(stacks):
+    """Convert to the nested {name, value, children} shape that d3-flame-graph draws."""
+    root = {"name": "all", "value": 0, "children": {}}
+    for stack, count in stacks.items():
+        root["value"] += count
+        node = root
+        for frame in stack:
+            name = function_name(frame)
+            node = node["children"].setdefault(name, {"name": name, "value": 0, "children": {}})
+            node["value"] += count
+
+    pending = [root]  # a loop, not recursion: profiled stacks can be very deep
+    while pending:
+        node = pending.pop()
+        node["children"] = list(node["children"].values())
+        pending.extend(node["children"])
+    return root

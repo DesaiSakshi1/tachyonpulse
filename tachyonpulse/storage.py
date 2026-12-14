@@ -1,0 +1,72 @@
+"""SQLite storage for recorded profiles and the event-loop blockers found in them."""
+
+import os
+import sqlite3
+from contextlib import closing
+from datetime import datetime, timezone
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS profiles (
+    id INTEGER PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    pid INTEGER NOT NULL,
+    duration INTEGER NOT NULL,
+    mode TEXT NOT NULL,
+    folded TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS blockers (
+    id INTEGER PRIMARY KEY,
+    profile_id INTEGER NOT NULL REFERENCES profiles(id),
+    coroutine TEXT NOT NULL,
+    function TEXT NOT NULL,
+    file TEXT NOT NULL,
+    line INTEGER NOT NULL,
+    code TEXT NOT NULL,
+    start_ms REAL NOT NULL,
+    duration_ms REAL NOT NULL
+);
+"""
+
+
+def connect():
+    """Open the database (TACHYONPULSE_DB or tachyonpulse.db) and create the tables if needed."""
+    db = sqlite3.connect(os.environ.get("TACHYONPULSE_DB", "tachyonpulse.db"))
+    db.row_factory = sqlite3.Row
+    db.executescript(SCHEMA)
+    return db
+
+
+def save_profile(pid, duration, mode, folded, blockers=()):
+    """Save one profile with its blockers in a single transaction. Returns the new profile id."""
+    with closing(connect()) as db, db:  # `db` as context manager = commit, or roll back on error
+        profile_id = db.execute(
+            "INSERT INTO profiles (created_at, pid, duration, mode, folded) VALUES (?, ?, ?, ?, ?)",
+            (datetime.now(timezone.utc).isoformat(timespec="seconds"), pid, duration, mode, folded),
+        ).lastrowid
+        db.executemany(
+            "INSERT INTO blockers (profile_id, coroutine, function, file, line, code, start_ms, duration_ms)"
+            " VALUES (:profile_id, :coroutine, :function, :file, :line, :code, :start_ms, :duration_ms)",
+            [{**blocker, "profile_id": profile_id} for blocker in blockers],
+        )
+        return profile_id
+
+
+def list_profiles():
+    """Return every profile without its (large) stacks, newest first."""
+    query = """SELECT p.id, p.created_at, p.pid, p.duration, p.mode, COUNT(b.id) AS blockers
+               FROM profiles p LEFT JOIN blockers b ON b.profile_id = p.id
+               GROUP BY p.id ORDER BY p.id DESC"""
+    with closing(connect()) as db:
+        return [dict(row) for row in db.execute(query)]
+
+
+def get_profile(profile_id):
+    """Return one profile with its folded stacks and blockers, or None."""
+    with closing(connect()) as db:
+        row = db.execute("SELECT * FROM profiles WHERE id = ?", (profile_id,)).fetchone()
+        if row is None:
+            return None
+        blockers = db.execute(
+            "SELECT * FROM blockers WHERE profile_id = ? ORDER BY duration_ms DESC", (profile_id,)
+        )
+        return {**dict(row), "blockers": [dict(blocker) for blocker in blockers]}

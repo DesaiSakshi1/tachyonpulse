@@ -8,6 +8,7 @@ dist/
 build/
 node_modules/
 *.html
+!dashboard/index.html
 profiles/
 .pytest_cache/
 *.bin

@@ -1,0 +1,55 @@
+"""API and storage together: the server reads what storage saved."""
+
+import sqlite3
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tachyonpulse import server, storage
+
+BLOCK = {"coroutine": "blocking", "function": "blocking", "file": "app.py", "line": 62,
+         "code": "time.sleep(0.05)", "start_ms": 1.0, "duration_ms": 50.0}
+
+
+@pytest.fixture
+def client():
+    return TestClient(server.app, base_url="http://127.0.0.1")
+
+
+def test_saved_profile_comes_back_with_tree_and_blockers(client):
+    profile_id = storage.save_profile(42, 5, "threads", "tid:1;app.py:main:3 10", [BLOCK, BLOCK])
+    (row,) = client.get("/api/profiles").json()
+    assert (row["id"], row["blockers"]) == (profile_id, 2)
+
+    profile = client.get(f"/api/profiles/{profile_id}").json()
+    assert profile["tree"]["value"] == 10
+    assert profile["top"][0]["function"] == "app.py:main"
+    assert profile["blockers"][0]["code"] == "time.sleep(0.05)"
+
+
+def test_failed_save_leaves_nothing_behind():
+    with pytest.raises(sqlite3.ProgrammingError):
+        storage.save_profile(42, 5, "threads", "a 1", [{"coroutine": "incomplete"}])
+    assert storage.list_profiles() == []
+
+
+def test_unknown_profile_is_404(client):
+    assert client.get("/api/profiles/99").status_code == 404
+
+
+def test_tachyon_error_reaches_the_user(client, monkeypatch):
+    def fail(**_options):
+        raise server.SamplerError("process does not exist")
+
+    monkeypatch.setattr(server, "record", fail)
+    response = client.post("/api/profiles", json={"pid": 42})
+    assert (response.status_code, response.json()["detail"]) == (422, "process does not exist")
+
+
+@pytest.mark.parametrize("body", [{"pid": 0}, {"pid": 5, "duration": 999}, {"pid": 5, "mode": "x"}])
+def test_bad_input_is_rejected(client, body):
+    assert client.post("/api/profiles", json=body).status_code == 422
+
+
+def test_other_hostnames_are_refused(client):
+    assert client.get("/api/profiles", headers={"host": "evil.example"}).status_code == 400

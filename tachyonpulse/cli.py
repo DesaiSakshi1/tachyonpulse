@@ -1,47 +1,88 @@
-"""Command-line interface: `tachyonpulse attach <PID>`.
-
-This is a thin wrapper around Python 3.15's built-in Tachyon profiler
-(`python -m profiling.sampling`). Tachyon does the hard part (reading another
-process's memory); we choose the options and the output format.
-"""
+"""Command-line interface: attach, record, top, blockers, serve."""
 
 import argparse
 import subprocess
 import sys
 
-
-def build_attach_command(pid, duration, output, async_aware=False):
-    """Return the Tachyon command that samples `pid` and writes folded stacks to `output`."""
-    cmd = [
-        sys.executable, "-m", "profiling.sampling", "attach",
-        "--collapsed",            # folded stacks: "a;b;c 42" (our exchange format)
-        "-d", str(duration),      # seconds to sample
-        "-o", output,
-    ]
-    if async_aware:
-        cmd.append("--async-aware")  # rebuild stacks across `await` boundaries
-    cmd.append(str(pid))
-    return cmd
+from tachyonpulse import folded, storage
+from tachyonpulse.recorder import record
+from tachyonpulse.sampler import SamplerError, build_attach_command
 
 
-def main(argv=None):
-    """Parse arguments and run Tachyon. Returns the process exit code."""
+def print_top(profile, limit):
+    print(f"{'self %':>7} {'self':>7} {'total':>7}  function")
+    for row in folded.top_functions(folded.parse(profile["folded"]), limit):
+        print(f"{row['self_pct']:>7} {row['self']:>7} {row['total']:>7}  {row['function']}")
+
+
+def print_blockers(profile):
+    if not profile["blockers"]:
+        print("No event-loop blockers found.")
+    for b in profile["blockers"]:
+        print(f"{b['duration_ms']:>7} ms  {b['coroutine']}() blocked at {b['file']}:{b['line']}  {b['code']}")
+
+
+def build_parser():
     parser = argparse.ArgumentParser(prog="tachyonpulse", description="Profile a running Python process.")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    attach = sub.add_parser("attach", help="sample a running Python process by PID")
-    attach.add_argument("pid", type=int, help="process ID of the target Python app")
-    attach.add_argument("-d", "--duration", type=int, default=10, help="seconds to sample (default 10)")
+    attach = sub.add_parser("attach", help="sample a PID and write raw folded stacks to a file")
     attach.add_argument("-o", "--output", default="stacks.txt", help="folded-stack output file")
-    attach.add_argument("--async-aware", action="store_true", help="show asyncio await chains")
+    rec = sub.add_parser("record", help="sample a PID, find blockers and save it all in the database")
+    rec.add_argument("--threshold", type=float, default=20, help="report event-loop blocks longer than this (ms)")
+    for command in (attach, rec):
+        command.add_argument("pid", type=int, help="process ID of the target Python app")
+        command.add_argument("-d", "--duration", type=int, default=10, help="seconds to sample (default 10)")
+        command.add_argument("--async-aware", action="store_true", help="show asyncio await chains")
 
+    top = sub.add_parser("top", help="show the busiest functions of a saved profile")
+    top.add_argument("-n", "--limit", type=int, default=15)
+    blockers = sub.add_parser("blockers", help="show the event-loop blockers of a saved profile")
+    for command in (top, blockers):
+        command.add_argument("id", type=int, help="profile id printed by `record`")
+
+    serve = sub.add_parser("serve", help="start the API and dashboard")
+    serve.add_argument("--port", type=int, default=8000)
+    return parser
+
+
+def main(argv=None):
+    """Parse arguments and run one command. Returns the process exit code."""
+    parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "serve":
+        import uvicorn  # imported here so the other commands start fast
+
+        uvicorn.run("tachyonpulse.server:app", host="127.0.0.1", port=args.port)
+        return 0
+
+    if args.command in ("top", "blockers"):
+        profile = storage.get_profile(args.id)
+        if profile is None:
+            parser.error(f"no profile with id {args.id}")
+        if args.command == "top":
+            print_top(profile, args.limit)
+        else:
+            print_blockers(profile)
+        return 0
 
     if sys.version_info < (3, 15):
         parser.error("Tachyon needs Python 3.15+ (and the target must run the same version)")
     if args.pid <= 0 or args.duration <= 0:
         parser.error("pid and duration must be positive")
 
-    cmd = build_attach_command(args.pid, args.duration, args.output, args.async_aware)
-    print("Running:", " ".join(cmd))
-    return subprocess.run(cmd).returncode
+    if args.command == "attach":
+        return subprocess.run(build_attach_command(args.pid, args.duration, args.output, args.async_aware)).returncode
+
+    try:
+        profile_id = record(args.pid, args.duration, "async" if args.async_aware else "threads", args.threshold)
+    except SamplerError as error:
+        print(f"Could not record PID {args.pid}: {error}", file=sys.stderr)
+        return 1
+    print(f"Saved profile {profile_id}")
+    profile = storage.get_profile(profile_id)
+    print_top(profile, 10)
+    if not args.async_aware:
+        print_blockers(profile)
+    return 0

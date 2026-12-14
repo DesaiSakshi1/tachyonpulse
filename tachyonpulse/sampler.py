@@ -1,0 +1,71 @@
+"""Sampler engine: runs Tachyon against a PID and returns what it recorded."""
+
+import json
+import subprocess
+import sys
+import tempfile
+from collections import namedtuple
+from pathlib import Path
+
+Frame = namedtuple("Frame", "file func line")
+
+
+class SamplerError(RuntimeError):
+    """Tachyon could not record the target process."""
+
+
+def build_attach_command(pid, duration, output, async_aware=False, all_threads=False, fmt="collapsed", rate=1000):
+    """Return the Tachyon command that samples `pid` and writes `fmt` output to `output`."""
+    cmd = [
+        sys.executable, "-m", "profiling.sampling", "attach", f"--{fmt}",
+        "-r", str(rate),  # samples per second
+        "-d", str(duration),
+        "-o", str(output),
+    ]
+    if async_aware:
+        cmd.append("--async-aware")  # rebuild stacks across `await` boundaries
+    if all_threads:
+        cmd.append("--all-threads")  # Tachyon does not allow this together with --async-aware
+    cmd.append(str(pid))
+    return cmd
+
+
+def _record(pid, duration, **options):
+    """Run Tachyon into a temporary file and return the file's text."""
+    with tempfile.TemporaryDirectory() as folder:
+        output = Path(folder) / "profile.out"
+        cmd = build_attach_command(pid, duration, output, **options)
+        result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if result.returncode != 0 or not output.exists():
+            details = (result.stderr or result.stdout).strip().splitlines()
+            raise SamplerError(details[-1] if details else f"no samples recorded from PID {pid}")
+        return output.read_text(encoding="utf-8")
+
+
+def record_async(pid, duration):
+    """Record asyncio tasks with their await chains. Returns folded stacks."""
+    return _record(pid, duration, async_aware=True)
+
+
+def record_threads(pid, duration):
+    """Record every thread with timestamps. Returns a timeline (see read_timeline)."""
+    return read_timeline(json.loads(_record(pid, duration, all_threads=True, fmt="gecko")))
+
+
+def read_timeline(gecko):
+    """Turn Tachyon's Gecko JSON into {thread_id: [(time_ms, (Frame, ...)), ...]}, outermost frame first."""
+    strings = gecko["shared"]["stringArray"]
+    timeline = {}
+    for thread in gecko["threads"]:
+        stacks, frames, funcs = thread["stackTable"], thread["frameTable"], thread["funcTable"]
+        full = []  # full[i] = all frames of stack i; a parent always comes before its children
+        for frame, prefix in zip(stacks["frame"], stacks["prefix"]):
+            func = frames["func"][frame]
+            file = funcs["fileName"][func]
+            here = Frame("" if file is None else strings[file], strings[funcs["name"][func]], frames["line"][frame] or 0)
+            full.append((full[prefix] if prefix is not None else ()) + (here,))
+        samples = thread["samples"]
+        timeline[thread["tid"]] = [
+            (time, full[stack]) for time, stack in zip(samples["time"], samples["stack"]) if stack is not None
+        ]
+    return timeline
