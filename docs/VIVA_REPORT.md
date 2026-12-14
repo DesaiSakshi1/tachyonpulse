@@ -264,7 +264,7 @@ if run and run[-1][0] - run[0][0] > threshold_ms:
 ### Why (the logic)
 
 - **Why the Gecko format for blockers?** Folded stacks only say "seen 50 times". They do not say if it was 50 ms in one go or 50 separate moments. Gecko keeps the time of each snapshot, so I can measure the length.
-- **Why two views?** Tachyon cannot show all threads and async chains in one recording. So the *threads* view finds blockers, and the *async* view shows which async function called which.
+- **Why two views?** Tachyon cannot show all threads and async chains in one recording. So the **threads** view finds blockers, and the **async** view shows which async function called which.
 - **Why SQLite?** It is one file, it comes with Python, and one user on one laptop does not need a big database server.
 - **Why two tables?** One profile can have many blockers. So `profiles` has one row per recording, and `blockers` has many rows that point to it with `profile_id`.
 - **Why is the recording endpoint `def` and not `async def`?** Recording takes some seconds. In an `async def` it would block my own server: the same bug my tool looks for! FastAPI runs a normal `def` in a separate thread.
