@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { baseName, formatMs, groupBlockers, severity } from './lib.js'
+import { baseName, changeTone, formatChange, formatMs, groupBlockers, severity } from './lib.js'
 
 test('severity changes exactly at 40 and 100 ms', () => {
   assert.deepEqual([39.9, 40, 99.9, 100].map(severity), ['low', 'medium', 'medium', 'high'])
@@ -15,4 +15,10 @@ test('blocks on one line become one row, worst line first', () => {
 test('file names and times are short', () => {
   assert.deepEqual([baseName('C:\\x\\app.py'), baseName('/x/app.py')], ['app.py', 'app.py'])
   assert.deepEqual([formatMs(49.04), formatMs(4012)], ['49 ms', '4.01 s'])
+})
+
+test('changes read as points with a sign and a tone', () => {
+  assert.equal(formatChange(40), '+40.0 pts')
+  assert.equal(formatChange(-2.25), '-2.3 pts')
+  assert.deepEqual([3, 0.5, -0.5, -3].map(changeTone), ['worse', 'other', 'other', 'better'])
 })

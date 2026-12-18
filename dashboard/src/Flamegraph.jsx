@@ -5,8 +5,8 @@ import flamegraph from 'd3-flame-graph'
 import '../node_modules/d3-flame-graph/dist/d3-flamegraph.css'
 
 // d3 draws inside the div by itself, so React only gives it the div and the data.
-// `blocked` maps a bar name to its severity, so a blocker has the same hue here as in the table.
-export default function Flamegraph({ tree, blocked }) {
+// `colorOf(bar)` returns its CSS colour; `label(bar)` the text shown when hovering it.
+export default function Flamegraph({ tree, colorOf, label }) {
   const box = useRef(null)
   const chart = useRef(null)
 
@@ -23,11 +23,8 @@ export default function Flamegraph({ tree, blocked }) {
         .minFrameSize(2)
         .inverted(true)
         .transitionDuration(0) // appear at once; only zooming is animated
-        .setColorMapper((d) => `var(--flame-${blocked.get(d.data.name) ?? 'other'})`)
-        .setLabelHandler((d) => {
-          const percent = ((100 * d.value) / tree.value).toFixed(1)
-          return `${d.data.name}: ${d.value} samples (${percent}%)`
-        })
+        .setColorMapper(colorOf)
+        .setLabelHandler(label ?? ((d) => `${d.data.name}: ${d.value} samples (${((100 * d.value) / tree.value).toFixed(1)}%)`))
       select(element).datum(tree).call(chart.current)
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) chart.current.transitionDuration(250)
     }
@@ -42,7 +39,7 @@ export default function Flamegraph({ tree, blocked }) {
       chart.current?.destroy()
       chart.current = null
     }
-  }, [tree, blocked])
+  }, [tree, colorOf, label])
 
   return (
     <>

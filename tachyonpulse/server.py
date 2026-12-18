@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from tachyonpulse import folded, storage
+from tachyonpulse import diff, folded, storage
 from tachyonpulse.recorder import record
 from tachyonpulse.sampler import SamplerError
 
@@ -52,6 +52,24 @@ def get_profile(profile_id: int):
 def delete_profile(profile_id: int):
     if not storage.delete_profile(profile_id):
         raise HTTPException(404, "Profile not found")
+
+
+@app.get("/api/diff")
+def compare_profiles(before: int, after: int):
+    """Compare two saved recordings: which functions take a bigger share of the time in `after`."""
+    profiles = [storage.get_profile(profile_id) for profile_id in (before, after)]
+    if None in profiles:
+        raise HTTPException(404, "Profile not found")
+    old, new = profiles
+    if old["mode"] != new["mode"]:
+        raise HTTPException(422, "Both recordings must use the same mode (Threads or Async)")
+    old_stacks, new_stacks = folded.parse(old.pop("folded")), folded.parse(new.pop("folded"))
+    summary = lambda p: {key: p[key] for key in ("id", "pid", "created_at", "duration", "mode")}
+    return {
+        "before": summary(old), "after": summary(new),
+        "functions": diff.compare_functions(old_stacks, new_stacks),
+        "tree": diff.compare_tree(old_stacks, new_stacks),
+    }
 
 
 DASHBOARD = Path(__file__).resolve().parent.parent / "dashboard" / "dist"

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import Flamegraph from './Flamegraph.jsx'
 import { baseName, formatMs, groupBlockers, plural, SEVERITY, severity } from './lib.js'
 import Pulse from './Pulse.jsx'
@@ -131,13 +131,16 @@ function TopFunctions({ rows }) {
   )
 }
 
-export default function Results({ profile }) {
+export default function Results({ profile, profiles, onCompare }) {
   const rows = useMemo(() => groupBlockers(profile.blockers), [profile])
   const blocked = useMemo(
     // Rows are worst first. Reversed, the worst colour of a function is written last and wins.
     () => new Map([...rows].reverse().map((b) => [`${baseName(b.file)}:${b.function}`, severity(b.longest)])),
     [rows],
   )
+  // A blocker has the same hue in the flame chart as in the table.
+  const colorOf = useCallback((d) => `var(--flame-${blocked.get(d.data.name) ?? 'other'})`, [blocked])
+  const older = (profiles ?? []).filter((p) => p.mode === profile.mode && p.id < profile.id)
   const recorded = new Date(profile.created_at).toLocaleString([], { dateStyle: 'long', timeStyle: 'short' })
 
   return (
@@ -145,12 +148,25 @@ export default function Results({ profile }) {
       <header>
         <h1>PID <span className="mono">{profile.pid}</span></h1>
         <p className="hint">{profile.mode === 'threads' ? 'Threads' : 'Async'} recording, {recorded}</p>
+        {older.length > 0 && (
+          <label className="compare-pick">
+            <span>Compare with an older recording</span>
+            <select value="" onChange={(e) => onCompare(Number(e.target.value))}>
+              <option value="" disabled>Choose one</option>
+              {older.map((p) => (
+                <option key={p.id} value={p.id}>
+                  PID {p.pid}, {new Date(p.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </header>
       <Stats profile={profile} rows={rows} />
       {profile.mode === 'threads' && <Blockers profile={profile} rows={rows} />}
       <section className="panel">
         <h2>Where the time went</h2>
-        <Flamegraph tree={profile.tree} blocked={blocked} />
+        <Flamegraph tree={profile.tree} colorOf={colorOf} />
       </section>
       <section className="panel">
         <h2>Busiest functions</h2>

@@ -28,6 +28,15 @@ export const plural = (count, word) => `${count.toLocaleString()} ${word}${count
 // 49.04 -> "49 ms", 4012 -> "4.01 s"
 export const formatMs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${Math.round(ms * 10) / 10} ms`)
 
+// A change in share of the time, in percentage points: +40.0 means 40 points more than before.
+export const formatChange = (pct) => `${pct > 0 ? '+' : ''}${pct.toFixed(1)} pts`
+
+// Under 1 point is treated as noise between two recordings.
+export function changeTone(pct) {
+  if (pct >= 1) return 'worse'
+  return pct <= -1 ? 'better' : 'other'
+}
+
 export const blockerKey = (b) => `${b.coroutine} ${b.file}:${b.line}`
 
 // 9 blocks on the same line are one problem, so show one row with a count. Worst first.

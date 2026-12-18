@@ -1,10 +1,10 @@
-"""Command-line interface: attach, record, top, blockers, serve."""
+"""Command-line interface: attach, record, top, blockers, diff, serve."""
 
 import argparse
 import subprocess
 import sys
 
-from tachyonpulse import folded, storage
+from tachyonpulse import diff, folded, storage
 from tachyonpulse.recorder import record
 from tachyonpulse.sampler import SamplerError, build_attach_command
 
@@ -20,6 +20,16 @@ def print_blockers(profile):
         print("No event-loop blockers found.")
     for b in profile["blockers"]:
         print(f"{b['duration_ms']:>7} ms  {b['coroutine']}() blocked at {b['file']}:{b['line']}  {b['code']}")
+
+
+def print_diff(before, after, limit):
+    rows = diff.compare_functions(folded.parse(before["folded"]), folded.parse(after["folded"]))
+    if not rows:
+        print("No function changed its share of the time.")
+        return
+    print(f"{'before %':>8} {'after %':>8} {'change':>7}  function")
+    for row in rows[:limit]:
+        print(f"{row['before_pct']:>8} {row['after_pct']:>8} {row['change_pct']:>+7.1f}  {row['function']}")
 
 
 def build_parser():
@@ -41,6 +51,11 @@ def build_parser():
     for command in (top, blockers):
         command.add_argument("id", type=int, help="profile id printed by `record`")
 
+    compare = sub.add_parser("diff", help="compare two saved profiles, biggest increase first")
+    compare.add_argument("before", type=int, help="profile id of the old version")
+    compare.add_argument("after", type=int, help="profile id of the new version")
+    compare.add_argument("-n", "--limit", type=int, default=15)
+
     serve = sub.add_parser("serve", help="start the API and dashboard")
     serve.add_argument("--port", type=int, default=8000)
     return parser
@@ -55,6 +70,15 @@ def main(argv=None):
         import uvicorn  # imported here so the other commands start fast
 
         uvicorn.run("tachyonpulse.server:app", host="127.0.0.1", port=args.port)
+        return 0
+
+    if args.command == "diff":
+        before, after = storage.get_profile(args.before), storage.get_profile(args.after)
+        if before is None or after is None:
+            parser.error(f"no profile with id {args.before if before is None else args.after}")
+        if before["mode"] != after["mode"]:
+            parser.error("both profiles must use the same mode (threads or async)")
+        print_diff(before, after, args.limit)
         return 0
 
     if args.command in ("top", "blockers"):

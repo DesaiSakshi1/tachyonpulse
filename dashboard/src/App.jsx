@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './lib.js'
 import ProfileList from './ProfileList.jsx'
 import RecordCard from './RecordCard.jsx'
+import Compare from './Compare.jsx'
 import Results, { ResultsSkeleton } from './Results.jsx'
 import '@fontsource-variable/recursive/mono.css'
 import './App.css'
@@ -36,6 +37,7 @@ export default function App() {
   const [currentId, setCurrentId] = useState(null)
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
+  const [compareWith, setCompareWith] = useState(null) // id of an older recording, or null
   const wanted = useRef(null) // the last profile asked for, so a slow older answer is ignored
   const pid = useRef(null)
   const main = useRef(null)
@@ -52,6 +54,7 @@ export default function App() {
     setCurrentId(id)
     setProfile(null)
     setError('')
+    setCompareWith(null)
   }
 
   async function open(id) {
@@ -97,8 +100,10 @@ export default function App() {
         <button className="quiet" onClick={() => open(currentId)}>Try again</button>
       </div>
     )
+  } else if (profile && compareWith) {
+    content = <Compare key={`${compareWith}-${profile.id}`} before={compareWith} after={profile.id} onClose={() => setCompareWith(null)} />
   } else if (profile) {
-    content = <Results key={profile.id} profile={profile} />
+    content = <Results key={profile.id} profile={profile} profiles={profiles} onCompare={setCompareWith} />
   } else if (currentId) {
     content = <ResultsSkeleton />
   }

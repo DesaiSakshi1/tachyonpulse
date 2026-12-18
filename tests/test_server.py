@@ -65,3 +65,15 @@ def test_bad_input_is_rejected(client, body):
 
 def test_other_hostnames_are_refused(client):
     assert client.get("/api/profiles", headers={"host": "evil.example"}).status_code == 400
+
+
+def test_blockers_are_found_through_the_index():
+    with closing(storage.connect()) as db:
+        plan = db.execute("EXPLAIN QUERY PLAN SELECT * FROM blockers WHERE profile_id = 1").fetchall()
+    assert "blockers_by_profile" in str([tuple(row) for row in plan])
+
+
+def test_blocker_must_belong_to_a_saved_profile():
+    with closing(storage.connect()) as db, pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+        db.execute("INSERT INTO blockers (profile_id, coroutine, function, file, line, code, start_ms, duration_ms)"
+                   " VALUES (99, 'c', 'f', 'app.py', 1, 'x', 0, 50)")

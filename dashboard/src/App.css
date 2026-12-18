@@ -188,3 +188,14 @@ tbody tr[data-selected='true'] { background: var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* Comparing two recordings */
+:root { --worse: var(--high); --better: var(--low); --flame-worse: #a83240; --flame-better: #1d6b48; }
+.badge.worse, .legend .worse { --tone: var(--worse); }
+.badge.better, .legend .better { --tone: var(--better); }
+.value.worse { color: var(--worse); }
+.value.better { color: var(--better); }
+.compare-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.compare-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--muted); }
+.compare-pick select { background: var(--pool); color: var(--text); border: 1px solid var(--field-line); border-radius: 6px; padding: 6px 10px; font: inherit; }
+.compare-pick select:hover { border-color: var(--muted); }

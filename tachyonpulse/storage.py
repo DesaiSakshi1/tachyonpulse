@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS blockers (
     start_ms REAL NOT NULL,
     duration_ms REAL NOT NULL
 );
+-- Every profile page looks up its blockers by profile_id. Without this index SQLite reads the whole table.
+CREATE INDEX IF NOT EXISTS blockers_by_profile ON blockers(profile_id);
 """
 
 
@@ -32,6 +34,7 @@ def connect():
     """Open the database (TACHYONPULSE_DB or tachyonpulse.db) and create the tables if needed."""
     db = sqlite3.connect(os.environ.get("TACHYONPULSE_DB", "tachyonpulse.db"))
     db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys = ON")  # SQLite ignores REFERENCES unless this is on, per connection
     db.executescript(SCHEMA)
     return db
 
