@@ -1,6 +1,7 @@
 """API and storage together: the server reads what storage saved."""
 
 import sqlite3
+from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,7 +20,7 @@ def client():
 def test_saved_profile_comes_back_with_tree_and_blockers(client):
     profile_id = storage.save_profile(42, 5, "threads", "tid:1;app.py:main:3 10", [BLOCK, BLOCK])
     (row,) = client.get("/api/profiles").json()
-    assert (row["id"], row["blockers"]) == (profile_id, 2)
+    assert (row["id"], row["blockers"], row["longest_ms"]) == (profile_id, 2, 50.0)
 
     profile = client.get(f"/api/profiles/{profile_id}").json()
     assert profile["tree"]["value"] == 10
@@ -35,6 +36,17 @@ def test_failed_save_leaves_nothing_behind():
 
 def test_unknown_profile_is_404(client):
     assert client.get("/api/profiles/99").status_code == 404
+
+
+def test_delete_removes_one_profile_with_its_blockers(client):
+    keep = storage.save_profile(1, 5, "threads", "a 1", [BLOCK])
+    gone = storage.save_profile(2, 5, "threads", "b 1", [BLOCK, BLOCK])
+    assert client.delete(f"/api/profiles/{gone}").status_code == 204
+    assert client.get(f"/api/profiles/{gone}").status_code == 404
+    assert [p["id"] for p in storage.list_profiles()] == [keep]
+    with closing(storage.connect()) as db:
+        assert db.execute("SELECT COUNT(*) FROM blockers").fetchone()[0] == 1
+    assert client.delete(f"/api/profiles/{gone}").status_code == 404
 
 
 def test_tachyon_error_reaches_the_user(client, monkeypatch):

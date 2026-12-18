@@ -48,6 +48,12 @@ def get_profile(profile_id: int):
     return {**profile, "top": folded.top_functions(stacks), "tree": folded.to_tree(stacks)}
 
 
+@app.delete("/api/profiles/{profile_id}", status_code=204)
+def delete_profile(profile_id: int):
+    if not storage.delete_profile(profile_id):
+        raise HTTPException(404, "Profile not found")
+
+
 DASHBOARD = Path(__file__).resolve().parent.parent / "dashboard" / "dist"
 if DASHBOARD.exists():  # created by `npm run build`
     app.mount("/", StaticFiles(directory=DASHBOARD, html=True))

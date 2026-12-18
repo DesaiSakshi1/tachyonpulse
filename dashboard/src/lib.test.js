@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { baseName, formatMs, groupBlockers, severity } from './lib.js'
+
+test('severity changes exactly at 40 and 100 ms', () => {
+  assert.deepEqual([39.9, 40, 99.9, 100].map(severity), ['low', 'medium', 'medium', 'high'])
+})
+
+test('blocks on one line become one row, worst line first', () => {
+  const block = (line, duration_ms) => ({ coroutine: 'c', file: 'a.py', line, duration_ms })
+  const rows = groupBlockers([block(1, 30), block(2, 120), block(1, 50)])
+  assert.deepEqual(rows.map((r) => [r.line, r.count, r.longest, r.total]), [[2, 1, 120, 120], [1, 2, 50, 80]])
+})
+
+test('file names and times are short', () => {
+  assert.deepEqual([baseName('C:\\x\\app.py'), baseName('/x/app.py')], ['app.py', 'app.py'])
+  assert.deepEqual([formatMs(49.04), formatMs(4012)], ['49 ms', '4.01 s'])
+})

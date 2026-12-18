@@ -9,6 +9,8 @@ build/
 node_modules/
 *.html
 !dashboard/index.html
+!site/index.html
+.hallmark/
 profiles/
 .pytest_cache/
 *.bin

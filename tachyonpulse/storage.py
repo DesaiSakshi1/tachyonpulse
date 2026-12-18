@@ -53,7 +53,8 @@ def save_profile(pid, duration, mode, folded, blockers=()):
 
 def list_profiles():
     """Return every profile without its (large) stacks, newest first."""
-    query = """SELECT p.id, p.created_at, p.pid, p.duration, p.mode, COUNT(b.id) AS blockers
+    query = """SELECT p.id, p.created_at, p.pid, p.duration, p.mode, COUNT(b.id) AS blockers,
+                      MAX(b.duration_ms) AS longest_ms
                FROM profiles p LEFT JOIN blockers b ON b.profile_id = p.id
                GROUP BY p.id ORDER BY p.id DESC"""
     with closing(connect()) as db:
@@ -70,3 +71,10 @@ def get_profile(profile_id):
             "SELECT * FROM blockers WHERE profile_id = ? ORDER BY duration_ms DESC", (profile_id,)
         )
         return {**dict(row), "blockers": [dict(blocker) for blocker in blockers]}
+
+
+def delete_profile(profile_id):
+    """Delete one profile and its blockers in a single transaction. Returns False if it does not exist."""
+    with closing(connect()) as db, db:
+        db.execute("DELETE FROM blockers WHERE profile_id = ?", (profile_id,))
+        return db.execute("DELETE FROM profiles WHERE id = ?", (profile_id,)).rowcount > 0
