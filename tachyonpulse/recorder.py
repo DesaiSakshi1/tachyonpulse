@@ -2,8 +2,15 @@
 
 from tachyonpulse import blocker, folded, sampler, storage
 
+DEFAULT_SECONDS = 10
 
-def record(pid, duration=10, mode="threads", threshold_ms=20):
+
+def record(
+    pid: int,
+    duration: int = DEFAULT_SECONDS,
+    mode: str = "threads",
+    threshold_ms: float = blocker.DEFAULT_THRESHOLD_MS,
+) -> int:
     """Record `pid`, save the result and return the new profile id.
 
     threads: every thread, plus event-loop blockers (needs timestamps)

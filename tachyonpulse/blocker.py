@@ -12,22 +12,29 @@ import linecache
 from collections import Counter
 from pathlib import PureWindowsPath
 
+from tachyonpulse.sampler import Frame, Timeline
 
-def _app_frames(frames):
+# Longer than this and the event loop counts as blocked. 20 ms is a noticeable delay for a web request.
+DEFAULT_THRESHOLD_MS = 20
+
+
+def _app_frames(frames: tuple[Frame, ...]) -> tuple[Frame, ...]:
     """Return the target's own frames running under Handle._run (no asyncio, no libraries)."""
     for index, frame in enumerate(frames):
         if frame.func == "Handle._run":
             stdlib = str(PureWindowsPath(frame.file).parent.parent)  # .../Lib/asyncio/events.py -> .../Lib
             return tuple(
-                f for f in frames[index + 1:]
-                if f.file and not f.file.startswith("<")
+                f
+                for f in frames[index + 1 :]
+                if f.file
+                and not f.file.startswith("<")
                 and "site-packages" not in f.file
                 and not str(PureWindowsPath(f.file)).startswith(stdlib)
             )
     return ()
 
 
-def _describe(run):
+def _describe(run: list[tuple[float, tuple[Frame, ...]]]) -> dict:
     """Summarise one block from its [(time, app_frames), ...] samples."""
     culprit = Counter(frames[-1] for _time, frames in run).most_common(1)[0][0]
     return {
@@ -41,7 +48,7 @@ def _describe(run):
     }
 
 
-def find_blockers(timeline, threshold_ms=20):
+def find_blockers(timeline: Timeline, threshold_ms: float = DEFAULT_THRESHOLD_MS) -> list[dict]:
     """Return every block longer than `threshold_ms`, longest first."""
     blocks = []
     for samples in timeline.values():

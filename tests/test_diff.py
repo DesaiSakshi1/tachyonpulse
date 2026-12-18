@@ -21,8 +21,11 @@ def test_unchanged_functions_are_left_out():
 
 
 def test_new_function_counts_from_zero():
-    (row,) = [r for r in diff.compare_functions(folded.parse(BEFORE), folded.parse(BEFORE + "\ntid:1;app.py:new:1 100"))
-              if r["function"] == "app.py:new"]
+    (row,) = [
+        r
+        for r in diff.compare_functions(folded.parse(BEFORE), folded.parse(BEFORE + "\ntid:1;app.py:new:1 100"))
+        if r["function"] == "app.py:new"
+    ]
     assert (row["before_pct"], row["after_pct"]) == (0.0, 50.0)
 
 

@@ -10,7 +10,7 @@ from collections import Counter
 from tachyonpulse import folded
 
 
-def self_shares(stacks):
+def self_shares(stacks: folded.Stacks) -> dict[str, float]:
     """{function: percent of all samples in which it was the one running}."""
     own = Counter()
     for stack, count in stacks.items():
@@ -19,7 +19,7 @@ def self_shares(stacks):
     return {name: 100 * count / samples for name, count in own.items()}
 
 
-def compare_functions(before, after, min_change=0.1):
+def compare_functions(before: folded.Stacks, after: folded.Stacks, min_change: float = 0.1) -> list[dict]:
     """Functions whose share changed by at least `min_change` points, biggest increase first."""
     old, new = self_shares(before), self_shares(after)
     rows = []
@@ -31,14 +31,14 @@ def compare_functions(before, after, min_change=0.1):
     return sorted(rows, key=lambda row: (-row["change_pct"], row["function"]))
 
 
-def _match_key(node):
+def _match_key(node: dict) -> str:
     """Thread ids change on every restart, so a thread is matched by the function it starts in."""
     if node["name"].startswith("tid:") and node["children"]:
         return "thread " + node["children"][0]["name"]
     return node["name"]
 
 
-def compare_tree(before, after):
+def compare_tree(before: folded.Stacks, after: folded.Stacks) -> dict:
     """The flamegraph tree of `after`, each bar with change_pct against the same call path in `before`."""
     tree, old = folded.to_tree(after), folded.to_tree(before)
     new_total, old_total = tree["value"] or 1, old["value"] or 1

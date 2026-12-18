@@ -2,8 +2,9 @@
 
 import os
 import sqlite3
+from collections.abc import Iterable
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS profiles (
@@ -30,7 +31,7 @@ CREATE INDEX IF NOT EXISTS blockers_by_profile ON blockers(profile_id);
 """
 
 
-def connect():
+def connect() -> sqlite3.Connection:
     """Open the database (TACHYONPULSE_DB or tachyonpulse.db) and create the tables if needed."""
     db = sqlite3.connect(os.environ.get("TACHYONPULSE_DB", "tachyonpulse.db"))
     db.row_factory = sqlite3.Row
@@ -39,12 +40,12 @@ def connect():
     return db
 
 
-def save_profile(pid, duration, mode, folded, blockers=()):
+def save_profile(pid: int, duration: int, mode: str, folded: str, blockers: Iterable[dict] = ()) -> int:
     """Save one profile with its blockers in a single transaction. Returns the new profile id."""
     with closing(connect()) as db, db:  # `db` as context manager = commit, or roll back on error
         profile_id = db.execute(
             "INSERT INTO profiles (created_at, pid, duration, mode, folded) VALUES (?, ?, ?, ?, ?)",
-            (datetime.now(timezone.utc).isoformat(timespec="seconds"), pid, duration, mode, folded),
+            (datetime.now(UTC).isoformat(timespec="seconds"), pid, duration, mode, folded),
         ).lastrowid
         db.executemany(
             "INSERT INTO blockers (profile_id, coroutine, function, file, line, code, start_ms, duration_ms)"
@@ -54,7 +55,7 @@ def save_profile(pid, duration, mode, folded, blockers=()):
         return profile_id
 
 
-def list_profiles():
+def list_profiles() -> list[dict]:
     """Return every profile without its (large) stacks, newest first."""
     query = """SELECT p.id, p.created_at, p.pid, p.duration, p.mode, COUNT(b.id) AS blockers,
                       MAX(b.duration_ms) AS longest_ms
@@ -64,19 +65,17 @@ def list_profiles():
         return [dict(row) for row in db.execute(query)]
 
 
-def get_profile(profile_id):
+def get_profile(profile_id: int) -> dict | None:
     """Return one profile with its folded stacks and blockers, or None."""
     with closing(connect()) as db:
         row = db.execute("SELECT * FROM profiles WHERE id = ?", (profile_id,)).fetchone()
         if row is None:
             return None
-        blockers = db.execute(
-            "SELECT * FROM blockers WHERE profile_id = ? ORDER BY duration_ms DESC", (profile_id,)
-        )
+        blockers = db.execute("SELECT * FROM blockers WHERE profile_id = ? ORDER BY duration_ms DESC", (profile_id,))
         return {**dict(row), "blockers": [dict(blocker) for blocker in blockers]}
 
 
-def delete_profile(profile_id):
+def delete_profile(profile_id: int) -> bool:
     """Delete one profile and its blockers in a single transaction. Returns False if it does not exist."""
     with closing(connect()) as db, db:
         db.execute("DELETE FROM blockers WHERE profile_id = ?", (profile_id,))

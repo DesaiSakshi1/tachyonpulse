@@ -4,10 +4,16 @@ import re
 from collections import Counter
 from pathlib import PureWindowsPath
 
+from tachyonpulse.sampler import Timeline
 
-def parse(text):
+TOP_LIMIT = 15  # rows in the busiest-functions table
+
+type Stacks = Counter[tuple[str, ...]]  # {(outermost frame, ..., innermost frame): samples}
+
+
+def parse(text: str) -> Stacks:
     """Read folded text into a Counter of {(frame, ...): samples}. Repeated stacks are added up."""
-    stacks = Counter()
+    stacks: Stacks = Counter()
     for number, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
@@ -18,9 +24,9 @@ def parse(text):
     return stacks
 
 
-def from_timeline(timeline):
+def from_timeline(timeline: Timeline) -> str:
     """Count the stacks of a timeline and return folded text."""
-    stacks = Counter()
+    stacks: Counter[str] = Counter()
     for tid, samples in timeline.items():
         for _time, frames in samples:
             # PureWindowsPath understands both \ and / separators; built-in modules have no file
@@ -29,7 +35,7 @@ def from_timeline(timeline):
     return "\n".join(f"{stack} {count}" for stack, count in stacks.items())
 
 
-def function_name(frame):
+def function_name(frame: str) -> str:
     """Drop the line number: 'app.py:cpu:53' -> 'app.py:cpu'.
 
     asyncio's automatic task names (Task-1, Task-2, ...) become plain '<task>', so
@@ -44,13 +50,14 @@ def function_name(frame):
     return name if name and line.isdigit() else frame
 
 
-def top_functions(stacks, limit=15):
+def top_functions(stacks: Stacks, limit: int = TOP_LIMIT) -> list[dict]:
     """Return the busiest functions as dicts, sorted by self time.
 
     self  = samples where the function itself was running (last in the stack)
     total = samples where it was anywhere in the stack (counted once, even if recursive)
     """
-    own, total = Counter(), Counter()
+    own: Counter[str] = Counter()
+    total: Counter[str] = Counter()
     for stack, count in stacks.items():
         names = [function_name(frame) for frame in stack]
         own[names[-1]] += count
@@ -65,7 +72,7 @@ def top_functions(stacks, limit=15):
     ]
 
 
-def to_tree(stacks):
+def to_tree(stacks: Stacks) -> dict:
     """Convert to the nested {name, value, children} shape that d3-flame-graph draws."""
     root = {"name": "all", "value": 0, "children": {}}
     for stack, count in stacks.items():

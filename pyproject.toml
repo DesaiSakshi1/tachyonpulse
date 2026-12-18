@@ -9,7 +9,7 @@ dependencies = ["fastapi", "uvicorn"]
 tachyonpulse = "tachyonpulse.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx", "python-docx"]
+dev = ["pytest", "httpx", "python-docx", "ruff"]
 
 [build-system]
 requires = ["setuptools"]
@@ -21,3 +21,11 @@ packages = ["tachyonpulse"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+# E/W: PEP 8 layout, F: errors like unused imports, N: PEP 8 names, I: import order, B: common bugs, UP: modern syntax
+select = ["E", "W", "F", "N", "I", "B", "UP"]

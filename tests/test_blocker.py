@@ -41,12 +41,14 @@ def test_idle_loop_worker_threads_and_library_code_are_ignored(stack):
 def test_read_timeline_rebuilds_stacks():
     gecko = {
         "shared": {"stringArray": ["(root)", "main", "app.py", "slow"]},
-        "threads": [{
-            "tid": 5,
-            "funcTable": {"name": [1, 3], "fileName": [2, None]},
-            "frameTable": {"func": [0, 1], "line": [10, None]},
-            "stackTable": {"frame": [0, 1], "prefix": [None, 0]},
-            "samples": {"time": [0.0, 1.0], "stack": [1, None]},
-        }],
+        "threads": [
+            {
+                "tid": 5,
+                "funcTable": {"name": [1, 3], "fileName": [2, None]},
+                "frameTable": {"func": [0, 1], "line": [10, None]},
+                "stackTable": {"frame": [0, 1], "prefix": [None, 0]},
+                "samples": {"time": [0.0, 1.0], "stack": [1, None]},
+            }
+        ],
     }
     assert read_timeline(gecko) == {5: [(0.0, (Frame("app.py", "main", 10), Frame("", "slow", 0)))]}

@@ -1,0 +1,41 @@
+# Continuous integration: on every push and pull request, check the code style and run all tests.
+# Windows, because that is where TachyonPulse is developed and where the live attach test was proven.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+      - run: python -m pip install -e ".[dev]"
+      - name: Style (PEP 8) and common bugs
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+      - name: Tests, including a real attach to a live process
+        run: python -m pytest -q
+
+  dashboard:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

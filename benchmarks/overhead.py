@@ -60,7 +60,9 @@ def measure(pid, rate, folder):
     profiler = None
     if rate:
         # The same options `tachyonpulse record` uses, running for the whole round.
-        options = build_attach_command(pid, SECONDS + 3, Path(folder) / "out.json", all_threads=True, fmt="gecko", rate=rate)
+        options = build_attach_command(
+            pid, SECONDS + 3, Path(folder) / "out.json", all_threads=True, fmt="gecko", rate=rate
+        )
         profiler = subprocess.Popen(options, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(WARMUP)
     if profiler and profiler.poll() is not None:
@@ -87,12 +89,15 @@ def main():
                     load_cpu.append(cpu)
                 for name, values in drops.items():
                     values.append(100 * (speed["baseline"] - speed[name]) / speed["baseline"])
-                print(f"block {block + 1:>2}: " + ", ".join(f"{n} {speed[n]:.0f}" for n in rounds) + " req/s", flush=True)
+                print(
+                    f"block {block + 1:>2}: " + ", ".join(f"{n} {speed[n]:.0f}" for n in rounds) + " req/s", flush=True
+                )
 
         print("\nDrop in requests per second compared with the baseline:")
         for name, values in drops.items():
             error = statistics.stdev(values) / len(values) ** 0.5
-            print(f"  {name:>8}: mean {statistics.mean(values):+.2f}% (+/- {error:.2f}), median {statistics.median(values):+.2f}%")
+            mean, median = statistics.mean(values), statistics.median(values)
+            print(f"  {name:>8}: mean {mean:+.2f}% (+/- {error:.2f}), median {median:+.2f}%")
         print(f"Load generator CPU: {100 * statistics.mean(load_cpu):.0f}% of one core (must stay below 100%)")
     finally:
         target.kill()

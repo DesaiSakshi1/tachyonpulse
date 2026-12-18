@@ -8,8 +8,15 @@ from fastapi.testclient import TestClient
 
 from tachyonpulse import server, storage
 
-BLOCK = {"coroutine": "blocking", "function": "blocking", "file": "app.py", "line": 62,
-         "code": "time.sleep(0.05)", "start_ms": 1.0, "duration_ms": 50.0}
+BLOCK = {
+    "coroutine": "blocking",
+    "function": "blocking",
+    "file": "app.py",
+    "line": 62,
+    "code": "time.sleep(0.05)",
+    "start_ms": 1.0,
+    "duration_ms": 50.0,
+}
 
 
 @pytest.fixture
@@ -75,5 +82,7 @@ def test_blockers_are_found_through_the_index():
 
 def test_blocker_must_belong_to_a_saved_profile():
     with closing(storage.connect()) as db, pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
-        db.execute("INSERT INTO blockers (profile_id, coroutine, function, file, line, code, start_ms, duration_ms)"
-                   " VALUES (99, 'c', 'f', 'app.py', 1, 'x', 0, 50)")
+        db.execute(
+            "INSERT INTO blockers (profile_id, coroutine, function, file, line, code, start_ms, duration_ms)"
+            " VALUES (99, 'c', 'f', 'app.py', 1, 'x', 0, 50)"
+        )
