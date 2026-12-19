@@ -199,3 +199,7 @@ tbody tr[data-selected='true'] { background: var(--accent-soft); }
 .compare-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--muted); }
 .compare-pick select { background: var(--pool); color: var(--text); border: 1px solid var(--field-line); border-radius: 6px; padding: 6px 10px; font: inherit; }
 .compare-pick select:hover { border-color: var(--muted); }
+
+/* Field checks: shown after leaving a field, cleared while typing */
+.field-problem { color: var(--high); font-size: 0.8125rem; line-height: 1.35; }
+input[aria-invalid='true'] { border-color: var(--high); }

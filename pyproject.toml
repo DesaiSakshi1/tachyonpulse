@@ -9,7 +9,7 @@ dependencies = ["fastapi", "uvicorn"]
 tachyonpulse = "tachyonpulse.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx", "python-docx", "ruff"]
+dev = ["pytest", "pytest-cov", "httpx", "python-docx", "ruff"]
 
 [build-system]
 requires = ["setuptools"]
@@ -29,3 +29,6 @@ target-version = "py314"
 [tool.ruff.lint]
 # E/W: PEP 8 layout, F: errors like unused imports, N: PEP 8 names, I: import order, B: common bugs, UP: modern syntax
 select = ["E", "W", "F", "N", "I", "B", "UP"]
+
+[tool.coverage.report]
+fail_under = 90  # quality gate: CI fails if tests cover less than 90% of the package

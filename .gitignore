@@ -16,3 +16,4 @@ profiles/
 *.bin
 stacks*.txt
 *.db
+.coverage

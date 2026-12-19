@@ -21,7 +21,7 @@ jobs:
           python -m ruff check .
           python -m ruff format --check .
       - name: Tests, including a real attach to a live process
-        run: python -m pytest -q
+        run: python -m pytest -q --cov=tachyonpulse --cov-report=term-missing
 
   dashboard:
     runs-on: windows-latest

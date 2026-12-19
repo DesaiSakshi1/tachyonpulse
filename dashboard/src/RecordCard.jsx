@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from './lib.js'
+import { api, fieldProblem } from './lib.js'
 
 // The API answers only when the recording is finished, so the countdown runs on our own clock.
 function Progress({ seconds }) {
@@ -29,13 +29,36 @@ function Progress({ seconds }) {
   )
 }
 
+function NumberField({ label, name, problem, onCheck, onEdit, inputRef, ...input }) {
+  return (
+    <label>{label}
+      <input
+        ref={inputRef} className="mono" name={name} type="number" inputMode="numeric"
+        aria-invalid={problem ? 'true' : undefined} aria-describedby={problem ? `${name}-problem` : undefined}
+        onBlur={(event) => onCheck(name, event.target.value)} onInput={() => onEdit(name)} {...input}
+      />
+      {problem && <small id={`${name}-problem`} className="field-problem">{problem}</small>}
+    </label>
+  )
+}
+
 export default function RecordCard({ pidRef, onSaved }) {
   const [recording, setRecording] = useState(null) // { pid, duration, mode } while one is running
   const [error, setError] = useState('')
+  const [problems, setProblems] = useState({}) // { pid: 'message', duration: 'message' }
+
+  const check = (name, value) => setProblems((old) => ({ ...old, [name]: fieldProblem(name, value) }))
+  const edit = (name) => setProblems((old) => ({ ...old, [name]: '' })) // typing clears the message until the next blur
 
   async function submit(event) {
     event.preventDefault()
     const form = new FormData(event.target)
+    const found = { pid: fieldProblem('pid', form.get('pid')), duration: fieldProblem('duration', form.get('duration')) }
+    setProblems(found)
+    if (found.pid || found.duration) {
+      event.target.querySelector(`[name=${found.pid ? 'pid' : 'duration'}]`).focus()
+      return
+    }
     const request = { pid: Number(form.get('pid')), duration: Number(form.get('duration')), mode: form.get('mode') }
     setRecording(request)
     setError('')
@@ -54,16 +77,12 @@ export default function RecordCard({ pidRef, onSaved }) {
   }
 
   return (
-    <form className="panel record" onSubmit={submit} aria-labelledby="record-title">
+    <form className="panel record" onSubmit={submit} aria-labelledby="record-title" noValidate>
       <h2 id="record-title">New recording</h2>
       <fieldset disabled={!!recording}>
         <div className="fields">
-          <label>Process ID (PID)
-            <input ref={pidRef} className="mono" name="pid" type="number" min="1" placeholder="12345" required />
-          </label>
-          <label>Seconds
-            <input className="mono" name="duration" type="number" min="1" max="60" defaultValue="5" required />
-          </label>
+          <NumberField label="Process ID (PID)" name="pid" inputRef={pidRef} problem={problems.pid} onCheck={check} onEdit={edit} min="1" />
+          <NumberField label="Seconds" name="duration" problem={problems.duration} onCheck={check} onEdit={edit} min="1" max="60" defaultValue="5" />
         </div>
         <div className="modes" role="radiogroup" aria-label="View">
           <label><input type="radio" name="mode" value="threads" defaultChecked /><span>Threads<small>Finds blockers</small></span></label>

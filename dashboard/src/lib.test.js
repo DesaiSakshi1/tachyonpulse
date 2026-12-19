@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { baseName, changeTone, formatChange, formatMs, groupBlockers, severity } from './lib.js'
+import { baseName, changeTone, fieldProblem, formatChange, formatMs, groupBlockers, severity } from './lib.js'
 
 test('severity changes exactly at 40 and 100 ms', () => {
   assert.deepEqual([39.9, 40, 99.9, 100].map(severity), ['low', 'medium', 'medium', 'high'])
@@ -21,4 +21,13 @@ test('changes read as points with a sign and a tone', () => {
   assert.equal(formatChange(40), '+40.0 pts')
   assert.equal(formatChange(-2.25), '-2.3 pts')
   assert.deepEqual([3, 0.5, -0.5, -3].map(changeTone), ['worse', 'other', 'other', 'better'])
+})
+
+test('PID and seconds give a clear message, or nothing when valid', () => {
+  assert.equal(fieldProblem('pid', ''), 'Enter the process ID of the app to record.')
+  assert.equal(fieldProblem('pid', '0'), 'A process ID is a whole number above 0.')
+  assert.equal(fieldProblem('pid', '12.5'), 'A process ID is a whole number above 0.')
+  assert.equal(fieldProblem('pid', '8340'), '')
+  assert.equal(fieldProblem('duration', '61'), 'Record for 1 to 60 seconds.')
+  assert.equal(fieldProblem('duration', '5'), '')
 })

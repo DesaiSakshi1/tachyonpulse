@@ -52,3 +52,16 @@ export function groupBlockers(blockers) {
   }
   return [...groups.values()].sort((a, b) => b.longest - a.longest)
 }
+
+// What is wrong with a field, in words the user can act on. Empty string = nothing wrong.
+export function fieldProblem(name, value) {
+  const number = Number(value)
+  if (name === 'pid') {
+    if (value === '') return 'Enter the process ID of the app to record.'
+    if (!Number.isInteger(number) || number < 1) return 'A process ID is a whole number above 0.'
+  }
+  if (name === 'duration' && (value === '' || !Number.isInteger(number) || number < 1 || number > 60)) {
+    return 'Record for 1 to 60 seconds.'
+  }
+  return ''
+}
