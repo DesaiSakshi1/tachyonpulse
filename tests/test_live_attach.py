@@ -1,36 +1,6 @@
 """Real end-to-end test: attach to a real process and find its hidden 50 ms sleep."""
 
-import subprocess
-import sys
-
-import pytest
-
 from tachyonpulse import recorder, storage
-
-TARGET = """
-import asyncio, os, time
-
-async def hidden():
-    time.sleep(0.05)
-
-async def main():
-    print(os.getpid(), flush=True)
-    while True:
-        await hidden()
-        await asyncio.sleep(0.05)
-
-asyncio.run(main())
-"""
-
-
-@pytest.fixture
-def target_pid(tmp_path):
-    script = tmp_path / "target.py"
-    script.write_text(TARGET)
-    process = subprocess.Popen([sys.executable, str(script)], stdout=subprocess.PIPE, text=True)
-    # Ask the script for its PID: on Windows a venv's python.exe starts the real Python as a child.
-    yield int(process.stdout.readline())
-    process.kill()
 
 
 def test_finds_hidden_sleep_in_a_live_process(target_pid):

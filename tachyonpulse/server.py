@@ -1,20 +1,23 @@
-"""REST API for the dashboard. Start it with `python -m tachyonpulse serve`."""
+"""REST and WebSocket API for the dashboard. Start it with `python -m tachyonpulse serve`."""
 
+import asyncio
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from tachyonpulse import blocker, diff, folded, storage
+from tachyonpulse import blocker, diff, folded, live, sampler, storage
 from tachyonpulse.recorder import record
 from tachyonpulse.sampler import SamplerError
 
 app = FastAPI(title="TachyonPulse")
 # The API can read other processes, so it only answers to this computer, not to a website that points here.
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+LOCAL_HOSTS = ["127.0.0.1", "localhost"]
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
 
 class RecordRequest(BaseModel):
@@ -74,6 +77,36 @@ def compare_profiles(before: int, after: int) -> dict:
         "functions": diff.compare_functions(old_stacks, new_stacks),
         "tree": diff.compare_tree(old_stacks, new_stacks),
     }
+
+
+def _from_this_computer(socket: WebSocket) -> bool:
+    """Browsers send an Origin header but do not apply CORS to WebSockets, so a page from another site could
+    otherwise open a stream. Tools without a browser send no Origin and are allowed."""
+    origin = socket.headers.get("origin")
+    return origin is None or urlsplit(origin).hostname in LOCAL_HOSTS
+
+
+@app.websocket("/api/live")
+async def live_stream(socket: WebSocket, pid: int, mode: str = "threads") -> None:
+    """Send the newest window of samples every WINDOW_SECONDS until the browser leaves or the target stops."""
+    if not _from_this_computer(socket) or pid <= 0 or mode not in ("threads", "async"):
+        await socket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+    await socket.accept()
+    number = total = 0
+    try:
+        while True:
+            # Tachyon runs in a worker thread, so the server keeps answering other requests meanwhile.
+            text = await asyncio.to_thread(sampler.record_window, pid, mode, live.WINDOW_SECONDS)
+            message = live.snapshot(text, number + 1, total)
+            number, total = message["window"], total + message["samples"]
+            message["total_samples"] = total
+            await socket.send_json(message)
+    except sampler.SamplerError as error:
+        await socket.send_json({"error": str(error)})
+        await socket.close()
+    except WebSocketDisconnect:
+        pass  # the browser closed the live view
 
 
 DASHBOARD = Path(__file__).resolve().parent.parent / "dashboard" / "dist"

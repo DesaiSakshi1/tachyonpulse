@@ -19,6 +19,7 @@ new Tachyon sampling profiler (`profiling.sampling`, PEP 799).
 | `tachyonpulse/` | Profiler package: PID attach, async-aware sampling, blocker detection, diffing |
 | `target_app/` | FastAPI + asyncio demo app with deliberate slow spots to profile |
 | `dashboard/` | React + d3-flame-graph live APM dashboard |
+| `site/` | One-page website about the project. Open `site/index.html` in a browser |
 | `docs/` | Design notes, weekly progress, report |
 | `tests/` | Tests and overhead benchmarks |
 
@@ -32,11 +33,13 @@ new Tachyon sampling profiler (`profiling.sampling`, PEP 799).
 
 ## Status
 Weeks 1 and 2 of the plan are built: sampler, async view, blocker detection, SQLite storage, REST API and flamegraph
-dashboard. The 50 ms detection check passes. The "below 2% overhead" goal is **not proven yet**, see
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md). Weeks 3 and 4 are still to do.
+dashboard. From week 3, comparing two recordings is built (CLI, API and dashboard). The 50 ms detection check passes. The "below 2% overhead" goal is **not proven yet**, see
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md). Live streaming and week 4 are still to do.
 
-![Event-loop blockers and thread flamegraph](docs/images/blockers.jpg)
+![Summary, timeline of event-loop blocks and blocker table](docs/images/blockers.jpg)
 ![Async view with the full await chain](docs/images/async-flamegraph.jpg)
+
+GitHub Actions runs the same checks and all tests on every push ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 ## Requirements
 - Python **3.15** for both TachyonPulse and the target app (Tachyon only attaches to the same minor version).
@@ -70,12 +73,16 @@ python -m tachyonpulse record <PID> -d 10          # record, analyse and save
 python -m tachyonpulse record <PID> --async-aware  # show await chains
 python -m tachyonpulse top <PROFILE_ID>            # busiest functions
 python -m tachyonpulse blockers <PROFILE_ID>       # event-loop blockers
+python -m tachyonpulse diff <OLD_ID> <NEW_ID>      # what changed between two recordings
+# Live view: in the dashboard, enter a PID and press Watch live (updates every 2 s)
 python -m tachyonpulse attach <PID> -o stacks.txt  # raw folded stacks in a file
 ```
 
 ## Tests and benchmark
 ```powershell
 python -m pytest
+python -m ruff check .           # PEP 8 style and common bugs
+python -m ruff format --check .  # same layout everywhere
 python -m benchmarks.overhead
 ```
 

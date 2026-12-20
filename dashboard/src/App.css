@@ -203,3 +203,7 @@ tbody tr[data-selected='true'] { background: var(--accent-soft); }
 /* Field checks: shown after leaving a field, cleared while typing */
 .field-problem { color: var(--high); font-size: 0.8125rem; line-height: 1.35; }
 input[aria-invalid='true'] { border-color: var(--high); }
+
+/* Live view */
+.live-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.record .actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }

@@ -42,13 +42,22 @@ function NumberField({ label, name, problem, onCheck, onEdit, inputRef, ...input
   )
 }
 
-export default function RecordCard({ pidRef, onSaved }) {
+export default function RecordCard({ pidRef, onSaved, onLive }) {
   const [recording, setRecording] = useState(null) // { pid, duration, mode } while one is running
   const [error, setError] = useState('')
   const [problems, setProblems] = useState({}) // { pid: 'message', duration: 'message' }
 
   const check = (name, value) => setProblems((old) => ({ ...old, [name]: fieldProblem(name, value) }))
   const edit = (name) => setProblems((old) => ({ ...old, [name]: '' })) // typing clears the message until the next blur
+
+  // Watching live needs only a PID: it runs until you stop it.
+  function watch(event) {
+    const form = event.target.form
+    const problem = fieldProblem('pid', form.pid.value)
+    setProblems((old) => ({ ...old, pid: problem, duration: '' }))
+    if (problem) return form.pid.focus()
+    onLive({ pid: Number(form.pid.value), mode: form.mode.value })
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -88,7 +97,10 @@ export default function RecordCard({ pidRef, onSaved }) {
           <label><input type="radio" name="mode" value="threads" defaultChecked /><span>Threads<small>Finds blockers</small></span></label>
           <label><input type="radio" name="mode" value="async" /><span>Async<small>Await chains</small></span></label>
         </div>
-        <button className="primary">{recording ? `Recording PID ${recording.pid}` : 'Record profile'}</button>
+        <div className="actions">
+          <button className="primary">{recording ? `Recording PID ${recording.pid}` : 'Record profile'}</button>
+          <button type="button" className="quiet" onClick={watch}>Watch live</button>
+        </div>
       </fieldset>
       {recording && <Progress seconds={recording.duration} />}
       {error && (

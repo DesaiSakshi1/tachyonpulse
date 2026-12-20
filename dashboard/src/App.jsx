@@ -3,6 +3,7 @@ import { api } from './lib.js'
 import ProfileList from './ProfileList.jsx'
 import RecordCard from './RecordCard.jsx'
 import Compare from './Compare.jsx'
+import Live from './Live.jsx'
 import Results, { ResultsSkeleton } from './Results.jsx'
 import '@fontsource-variable/recursive/mono.css'
 import './App.css'
@@ -38,6 +39,7 @@ export default function App() {
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
   const [compareWith, setCompareWith] = useState(null) // id of an older recording, or null
+  const [live, setLive] = useState(null) // { pid, mode } while the live view is open
   const wanted = useRef(null) // the last profile asked for, so a slow older answer is ignored
   const pid = useRef(null)
   const main = useRef(null)
@@ -55,6 +57,7 @@ export default function App() {
     setProfile(null)
     setError('')
     setCompareWith(null)
+    setLive(null)
   }
 
   async function open(id) {
@@ -91,8 +94,16 @@ export default function App() {
     pid.current.focus()
   }
 
+  function watchLive(target) {
+    show(null)
+    setLive(target)
+    if (matchMedia('(max-width: 900px)').matches) main.current.scrollIntoView()
+  }
+
   let content = <Welcome onStart={startRecording} />
-  if (error) {
+  if (live) {
+    content = <Live key={`${live.pid}-${live.mode}`} pid={live.pid} mode={live.mode} onStop={() => setLive(null)} />
+  } else if (error) {
     content = (
       <div className="error" role="alert">
         <strong>Could not open this profile</strong>
@@ -117,7 +128,7 @@ export default function App() {
           </svg>
           <span>TachyonPulse</span>
         </button>
-        <RecordCard pidRef={pid} onSaved={saved} />
+        <RecordCard pidRef={pid} onSaved={saved} onLive={watchLive} />
         <ProfileList profiles={profiles} currentId={currentId} error={listError} onRetry={loadList} onOpen={open} onDelete={remove} />
       </aside>
       <main ref={main}>{content}</main>

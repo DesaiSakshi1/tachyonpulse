@@ -3,7 +3,7 @@ import Flamegraph from './Flamegraph.jsx'
 import { baseName, formatMs, groupBlockers, plural, SEVERITY, severity } from './lib.js'
 import Pulse from './Pulse.jsx'
 
-function Stat({ label, value, detail, tone = '' }) {
+export function Stat({ label, value, detail, tone = '' }) {
   return (
     <div className="panel stat">
       <dt>{label}</dt>
@@ -106,7 +106,7 @@ function Blockers({ profile, rows }) {
   )
 }
 
-function TopFunctions({ rows }) {
+export function TopFunctions({ rows }) {
   return (
     <div className="scroll-x">
       <table>

@@ -65,3 +65,9 @@ export function fieldProblem(name, value) {
   }
   return ''
 }
+
+// The live stream lives on the same server as the page, over ws:// (or wss:// when the page is https).
+export function liveUrl(page, pid, mode) {
+  const scheme = page.protocol === 'https:' ? 'wss' : 'ws'
+  return `${scheme}://${page.host}/api/live?pid=${pid}&mode=${mode}`
+}

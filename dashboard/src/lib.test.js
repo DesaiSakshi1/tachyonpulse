@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { baseName, changeTone, fieldProblem, formatChange, formatMs, groupBlockers, severity } from './lib.js'
+import { baseName, changeTone, fieldProblem, liveUrl, formatChange, formatMs, groupBlockers, severity } from './lib.js'
 
 test('severity changes exactly at 40 and 100 ms', () => {
   assert.deepEqual([39.9, 40, 99.9, 100].map(severity), ['low', 'medium', 'medium', 'high'])
@@ -30,4 +30,9 @@ test('PID and seconds give a clear message, or nothing when valid', () => {
   assert.equal(fieldProblem('pid', '8340'), '')
   assert.equal(fieldProblem('duration', '61'), 'Record for 1 to 60 seconds.')
   assert.equal(fieldProblem('duration', '5'), '')
+})
+
+test('the live stream uses the same server as the page, secure when the page is', () => {
+  assert.equal(liveUrl({ protocol: 'http:', host: '127.0.0.1:8000' }, 42, 'threads'), 'ws://127.0.0.1:8000/api/live?pid=42&mode=threads')
+  assert.equal(liveUrl({ protocol: 'https:', host: 'example.test' }, 7, 'async'), 'wss://example.test/api/live?pid=7&mode=async')
 })
