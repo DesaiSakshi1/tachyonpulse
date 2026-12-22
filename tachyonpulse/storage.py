@@ -1,5 +1,6 @@
 """SQLite storage for recorded profiles and the event-loop blockers found in them."""
 
+import json
 import os
 import sqlite3
 from collections.abc import Iterable
@@ -31,21 +32,45 @@ CREATE INDEX IF NOT EXISTS blockers_by_profile ON blockers(profile_id);
 """
 
 
+# Columns added after the first release. Databases made before that get them on the next connect.
+NEW_PROFILE_COLUMNS = {"name": "TEXT NOT NULL DEFAULT ''", "kinds": "TEXT NOT NULL DEFAULT '{}'"}
+
+
 def connect() -> sqlite3.Connection:
     """Open the database (TACHYONPULSE_DB or tachyonpulse.db) and create the tables if needed."""
     db = sqlite3.connect(os.environ.get("TACHYONPULSE_DB", "tachyonpulse.db"))
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")  # SQLite ignores REFERENCES unless this is on, per connection
     db.executescript(SCHEMA)
+    existing = {row["name"] for row in db.execute("PRAGMA table_info(profiles)")}
+    for column, definition in NEW_PROFILE_COLUMNS.items():
+        if column not in existing:
+            db.execute(f"ALTER TABLE profiles ADD COLUMN {column} {definition}")
     return db
 
 
-def save_profile(pid: int, duration: int, mode: str, folded: str, blockers: Iterable[dict] = ()) -> int:
+def save_profile(
+    pid: int,
+    duration: int,
+    mode: str,
+    folded: str,
+    blockers: Iterable[dict] = (),
+    name: str = "",
+    kinds: dict[str, str] | None = None,
+) -> int:
     """Save one profile with its blockers in a single transaction. Returns the new profile id."""
     with closing(connect()) as db, db:  # `db` as context manager = commit, or roll back on error
         profile_id = db.execute(
-            "INSERT INTO profiles (created_at, pid, duration, mode, folded) VALUES (?, ?, ?, ?, ?)",
-            (datetime.now(UTC).isoformat(timespec="seconds"), pid, duration, mode, folded),
+            "INSERT INTO profiles (created_at, pid, duration, mode, folded, name, kinds) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                datetime.now(UTC).isoformat(timespec="seconds"),
+                pid,
+                duration,
+                mode,
+                folded,
+                name,
+                json.dumps(kinds or {}),
+            ),
         ).lastrowid
         db.executemany(
             "INSERT INTO blockers (profile_id, coroutine, function, file, line, code, start_ms, duration_ms)"
@@ -57,8 +82,8 @@ def save_profile(pid: int, duration: int, mode: str, folded: str, blockers: Iter
 
 def list_profiles() -> list[dict]:
     """Return every profile without its (large) stacks, newest first."""
-    query = """SELECT p.id, p.created_at, p.pid, p.duration, p.mode, COUNT(b.id) AS blockers,
-                      MAX(b.duration_ms) AS longest_ms
+    query = """SELECT p.id, p.created_at, p.pid, p.name, p.duration, p.mode,
+                      COUNT(b.id) AS blockers,                      MAX(b.duration_ms) AS longest_ms
                FROM profiles p LEFT JOIN blockers b ON b.profile_id = p.id
                GROUP BY p.id ORDER BY p.id DESC"""
     with closing(connect()) as db:
@@ -72,7 +97,7 @@ def get_profile(profile_id: int) -> dict | None:
         if row is None:
             return None
         blockers = db.execute("SELECT * FROM blockers WHERE profile_id = ? ORDER BY duration_ms DESC", (profile_id,))
-        return {**dict(row), "blockers": [dict(blocker) for blocker in blockers]}
+        return {**dict(row), "kinds": json.loads(row["kinds"]), "blockers": [dict(blocker) for blocker in blockers]}
 
 
 def delete_profile(profile_id: int) -> bool:

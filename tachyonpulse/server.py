@@ -10,8 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from tachyonpulse import blocker, diff, folded, live, sampler, storage
-from tachyonpulse.recorder import record
+from tachyonpulse import blocker, diff, folded, live, processes, recorder, sources, storage
 from tachyonpulse.sampler import SamplerError
 
 app = FastAPI(title="TachyonPulse")
@@ -27,12 +26,18 @@ class RecordRequest(BaseModel):
     threshold_ms: float = Field(default=blocker.DEFAULT_THRESHOLD_MS, gt=0)
 
 
+@app.get("/api/processes")
+def list_processes() -> list[dict]:
+    """The Python apps running on this computer, for the process picker."""
+    return processes.list_python()
+
+
 # Plain `def`, not `async def`: FastAPI runs these in worker threads, so a
 # 5-second recording does not block our own event loop.
 @app.post("/api/profiles", status_code=201)
 def create_profile(request: RecordRequest) -> dict:
     try:
-        return {"id": record(**request.model_dump())}
+        return {"id": recorder.record(**request.model_dump())}
     except SamplerError as error:
         raise HTTPException(422, str(error)) from error
 
@@ -48,7 +53,8 @@ def get_profile(profile_id: int) -> dict:
     if profile is None:
         raise HTTPException(404, "Profile not found")
     stacks = folded.parse(profile.pop("folded"))
-    return {**profile, "top": folded.top_functions(stacks), "tree": folded.to_tree(stacks)}
+    source = {f"{b['file']}:{b['line']}": sources.around(b) for b in profile["blockers"]}
+    return {**profile, "source": source, "top": folded.top_functions(stacks), "tree": folded.to_tree(stacks)}
 
 
 @app.delete("/api/profiles/{profile_id}", status_code=204)
@@ -58,7 +64,7 @@ def delete_profile(profile_id: int) -> None:
 
 
 def _summary(profile: dict) -> dict:
-    return {key: profile[key] for key in ("id", "pid", "created_at", "duration", "mode")}
+    return {key: profile[key] for key in ("id", "pid", "name", "created_at", "duration", "mode")}
 
 
 @app.get("/api/diff")
@@ -75,6 +81,7 @@ def compare_profiles(before: int, after: int) -> dict:
         "before": _summary(old),
         "after": _summary(new),
         "functions": diff.compare_functions(old_stacks, new_stacks),
+        "kinds": old["kinds"] | new["kinds"],
         "tree": diff.compare_tree(old_stacks, new_stacks),
     }
 
@@ -97,12 +104,11 @@ async def live_stream(socket: WebSocket, pid: int, mode: str = "threads") -> Non
     try:
         while True:
             # Tachyon runs in a worker thread, so the server keeps answering other requests meanwhile.
-            text = await asyncio.to_thread(sampler.record_window, pid, mode, live.WINDOW_SECONDS)
-            message = live.snapshot(text, number + 1, total)
-            number, total = message["window"], total + message["samples"]
-            message["total_samples"] = total
+            window = await asyncio.to_thread(recorder.capture, pid, live.WINDOW_SECONDS, mode)
+            message = live.snapshot(window, number + 1, total)
+            number, total = message["window"], message["total_samples"]
             await socket.send_json(message)
-    except sampler.SamplerError as error:
+    except SamplerError as error:
         await socket.send_json({"error": str(error)})
         await socket.close()
     except WebSocketDisconnect:

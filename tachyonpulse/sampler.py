@@ -72,13 +72,6 @@ def record_async(pid: int, duration: int) -> str:
     return _record(pid, duration, async_aware=True)
 
 
-def record_window(pid: int, mode: str, seconds: int) -> str:
-    """Record one short live window as folded stacks: every thread, or asyncio tasks with their await chains."""
-    if mode == "async":
-        return _record(pid, seconds, async_aware=True)
-    return _record(pid, seconds, all_threads=True)
-
-
 def record_threads(pid: int, duration: int) -> Timeline:
     """Record every thread with timestamps. Returns a timeline (see read_timeline)."""
     return read_timeline(json.loads(_record(pid, duration, all_threads=True, fmt="gecko")))

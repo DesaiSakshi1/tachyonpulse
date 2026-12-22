@@ -60,7 +60,7 @@ def test_tachyon_error_reaches_the_user(client, monkeypatch):
     def fail(**_options):
         raise server.SamplerError("process does not exist")
 
-    monkeypatch.setattr(server, "record", fail)
+    monkeypatch.setattr(server.recorder, "record", fail)
     response = client.post("/api/profiles", json={"pid": 42})
     assert (response.status_code, response.json()["detail"]) == (422, "process does not exist")
 
@@ -86,3 +86,16 @@ def test_blocker_must_belong_to_a_saved_profile():
             "INSERT INTO blockers (profile_id, coroutine, function, file, line, code, start_ms, duration_ms)"
             " VALUES (99, 'c', 'f', 'app.py', 1, 'x', 0, 50)"
         )
+
+
+def test_database_from_an_older_version_is_upgraded_without_losing_recordings(tmp_path, monkeypatch):
+    path = tmp_path / "old.db"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.executescript(storage.SCHEMA)  # the first version: no name, no kinds
+        db.execute("INSERT INTO profiles VALUES (1, '2026-12-14T10:00:00+00:00', 42, 5, 'threads', 'a 1')")
+    monkeypatch.setenv("TACHYONPULSE_DB", str(path))
+    profile = storage.get_profile(1)
+    assert (profile["pid"], profile["name"], profile["kinds"]) == (42, "", {})
+    new = storage.save_profile(7, 5, "threads", "a 1", name="shop.py", kinds={"a": "own"})
+    assert [row["name"] for row in storage.list_profiles()] == ["shop.py", ""]
+    assert storage.get_profile(new)["kinds"] == {"a": "own"}

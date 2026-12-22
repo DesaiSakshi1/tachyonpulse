@@ -3,7 +3,8 @@ name = "tachyonpulse"
 version = "0.1.0"
 description = "Zero-overhead production async & thread profiler built on Python 3.15 Tachyon"
 requires-python = ">=3.15"
-dependencies = ["fastapi", "uvicorn", "websockets"]  # websockets: uvicorn needs it for the live view
+# psutil finds the running Python apps; uvicorn needs websockets for the live view
+dependencies = ["fastapi", "psutil", "uvicorn", "websockets"]
 
 [project.scripts]
 tachyonpulse = "tachyonpulse.cli:main"

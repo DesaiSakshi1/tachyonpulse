@@ -5,6 +5,8 @@ from tachyonpulse import recorder, storage
 
 def test_finds_hidden_sleep_in_a_live_process(target_pid):
     profile = storage.get_profile(recorder.record(target_pid, duration=2))
+    assert profile["name"] == "target.py"
+    assert profile["kinds"]["target.py:hidden"] == "own" and "python" in profile["kinds"].values()
     assert profile["blockers"]
     block = profile["blockers"][len(profile["blockers"]) // 2]
     assert block["code"] == "time.sleep(0.05)"

@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from pathlib import PureWindowsPath
 
-from tachyonpulse.sampler import Timeline
+from tachyonpulse.sampler import Frame, Timeline
 
 TOP_LIMIT = 15  # rows in the busiest-functions table
 
@@ -24,13 +24,18 @@ def parse(text: str) -> Stacks:
     return stacks
 
 
+def frame_name(frame: Frame) -> str:
+    """Write a frame the way Tachyon's folded output does: 'app.py:cpu:53'."""
+    # PureWindowsPath understands both \ and / separators; built-in modules have no file
+    return f"{PureWindowsPath(frame.file).name}:{frame.func}:{frame.line}".removeprefix(":")
+
+
 def from_timeline(timeline: Timeline) -> str:
     """Count the stacks of a timeline and return folded text."""
     stacks: Counter[str] = Counter()
     for tid, samples in timeline.items():
         for _time, frames in samples:
-            # PureWindowsPath understands both \ and / separators; built-in modules have no file
-            names = [f"{PureWindowsPath(f.file).name}:{f.func}:{f.line}".removeprefix(":") for f in frames]
+            names = [frame_name(frame) for frame in frames]
             stacks[";".join([f"tid:{tid}", *names])] += 1
     return "\n".join(f"{stack} {count}" for stack, count in stacks.items())
 
