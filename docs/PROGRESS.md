@@ -40,6 +40,12 @@ No work was committed on 12 and 13 Dec. Today covered the rest of the Week 1 and
 - `sampler.py`, `folded.py`, `blocker.py`, `storage.py`, `recorder.py`, `server.py`; CLI `record`, `top`, `blockers`, `serve`.
 - `dashboard/`: React + d3-flame-graph, tested in the browser.
 - 34 tests pass, including a real attach to a live process.
+- Dashboard redesign: dark theme, recording countdown, profile cards with search and delete, summary cards,
+  block timeline, severity colours, start page, loading and error states. New `DELETE /api/profiles/{id}` route and
+  `longest_ms` in the list. 35 Python and 3 JavaScript tests pass (`npm test` in `dashboard/`).
+- `site/`: one-page website made with the Hallmark design skill (Console theme). Plain HTML and CSS, real dashboard
+  screenshots, only tested claims. Hallmark's checker: 0 failures. Local only, not published.
+- Before and after check: with `time.sleep(0.05)` 4 blocks, 48.6 to 49.5 ms; with `await asyncio.sleep(0.05)` no blocks.
 - Detection check passed: hidden 50 ms sleep found at the exact line (47 to 49 ms).
 - Overhead benchmark written and run: **inconclusive**, noise on battery power is as big as the effect.
 
@@ -52,3 +58,45 @@ No work was committed on 12 and 13 Dec. Today covered the rest of the Week 1 and
 - Repeat the overhead benchmark plugged in with other programs closed.
 - Week 1 write-up for the dashboard (by 17 Dec).
 - Week 3: `diff.py`, then live streaming over WebSockets.
+
+## 18 to 19 Dec 2026
+
+No work on 15 to 17 Dec.
+
+**Done**
+- 18 Dec: dashboard redesign and delete route committed.
+- `diff.py`: compare two recordings by share of samples. CLI `diff`, API `GET /api/diff`, dashboard compare view
+  (table plus flame graph coloured by change). Threads are matched by their first function, not their id.
+- Database: index on `blockers(profile_id)`, foreign keys switched on. Both have tests.
+- `docs/WEEKLY.md` (portal write-ups) and `docs/DEMO.md` (5-minute review script).
+- 45 Python and 4 JavaScript tests pass.
+
+- From classes 3 and 4: ruff (PEP 8 check and format, 0 problems), named constants instead of magic numbers,
+  type hints on every function, GitHub Actions CI (`.github/workflows/ci.yml`).
+
+**Learned**
+- SQLite ignores `REFERENCES` unless `PRAGMA foreign_keys = ON` is set on each connection.
+- In thread mode, a fixed blocker makes the waiting function grow. Waiting is counted as time.
+
+**Next**
+- Live streaming over WebSockets.
+- Repeat the overhead benchmark plugged in with other programs closed.
+- Night: `docs/PROCESS.md` (incremental + V-model, definition of done, requirements traceability R1 to R13, risks,
+  plan). Coverage gate in CI (93%, fails under 90%). UX audit of the dashboard: added field checks on blur with
+  clear messages, tested in the browser and in `lib.test.js` (5 dashboard tests).
+
+## 20 Dec 2026
+- Live view (R9): WebSocket `/api/live` sends a flamegraph of the last 2 seconds, every 2 seconds. Origin check,
+  input check, stops when the browser leaves. Tests first: 7 in `test_live.py` (one on a real process), 52 in total,
+  coverage 93%. Dashboard: Watch live button and `Live.jsx`; tested in Chrome at 1280 and 375 px.
+- Found in the browser, not by tests: uvicorn needs `websockets`; added as a dependency.
+- Night: dashboard rebuilt as a workspace. App picker (`processes.py`), own/library/Python code (`sources.py`), search,
+  only my code, hide waiting, function details, source around a blocker, live history with pause.
+  Pure logic is in `profile.js`. 74 Python tests (94% coverage), 14 dashboard tests, checked in Chrome at 375, 1280
+  and 1440 px.
+- Measured and fixed: listing apps took about 1 s of CPU per request; now about 0.01 s.
+- Late night: hologram look. `Hologram.jsx` (turn the flamegraph in 3D with CSS), target lock, dot timeline, live area
+  graph, `Core.jsx` (last recording as rings). Dark theme only. 15 dashboard tests; checked in Chrome.
+
+**Next**
+- Retake the website pictures: `site/` still shows the old dashboard.

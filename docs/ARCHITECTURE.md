@@ -22,10 +22,12 @@ flowchart LR
 | `storage.py` | Saves profiles and blockers in SQLite |
 | `diff.py` | Compares two recordings by each function's share of the samples |
 | `recorder.py` | Joins the steps: sample, analyse, save. Shared by the CLI and the server |
-| `live.py` | Turns one 2-second window into a live message (flamegraph, top functions, running total) |
+| `processes.py` | Lists the running Python apps by name, without their arguments |
+| `sources.py` | Says whose code a file is (own, library, Python) and reads the lines around a blocker |
+| `live.py` | Turns one 2-second window into a live message (flamegraph, blockers, running total) |
 | `server.py` | REST API, the live WebSocket `/api/live`, and the built dashboard |
 | `cli.py` | `attach`, `record`, `top`, `blockers`, `diff`, `serve` |
-| `dashboard/` | React page: record form, saved profiles (search, delete), block timeline, blocker table, flamegraph |
+| `dashboard/` | React page. `Workspace.jsx` (flamegraph, functions, details) is shared by a recording and the live view. `profile.js` holds the tree logic without React, so Node can test it |
 
 ## Design decisions
 

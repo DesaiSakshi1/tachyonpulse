@@ -36,7 +36,7 @@ Weeks 1 and 2 of the plan are built: sampler, async view, blocker detection, SQL
 dashboard. From week 3, comparing two recordings is built (CLI, API and dashboard). The 50 ms detection check passes. The "below 2% overhead" goal is **not proven yet**, see
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Live streaming and week 4 are still to do.
 
-![Summary, timeline of event-loop blocks and blocker table](docs/images/blockers.jpg)
+![A recording: the finding, the timeline of event-loop blocks, the flamegraph and the blocking lines](docs/images/blockers.jpg)
 ![Async view with the full await chain](docs/images/async-flamegraph.jpg)
 
 GitHub Actions runs the same checks and all tests on every push ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
@@ -74,7 +74,7 @@ python -m tachyonpulse record <PID> --async-aware  # show await chains
 python -m tachyonpulse top <PROFILE_ID>            # busiest functions
 python -m tachyonpulse blockers <PROFILE_ID>       # event-loop blockers
 python -m tachyonpulse diff <OLD_ID> <NEW_ID>      # what changed between two recordings
-# Live view: in the dashboard, enter a PID and press Watch live (updates every 2 s)
+# Live view: in the dashboard, pick an app and press Watch live (updates every 2 s)
 python -m tachyonpulse attach <PID> -o stacks.txt  # raw folded stacks in a file
 ```
 

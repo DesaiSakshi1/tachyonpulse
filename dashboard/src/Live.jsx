@@ -1,64 +1,88 @@
-import { useEffect, useState } from 'react'
-import Flamegraph from './Flamegraph.jsx'
-import { liveUrl, plural } from './lib.js'
-import { Stat, TopFunctions } from './Results.jsx'
+import { useEffect, useMemo, useState } from 'react'
+import { formatMs, groupBlockers, liveUrl, severity } from './lib.js'
+import { loopBusy } from './profile.js'
+import Workspace from './Workspace.jsx'
 
-const plain = () => 'var(--flame-other)' // a live window has no blocker check, so every bar is one colour
+const KEEP = 60 // windows, about 2 minutes
 
-// Shows the newest 2-second window from the server until Stop is pressed or the app exits.
-export default function Live({ pid, mode, onStop }) {
-  const [latest, setLatest] = useState(null) // the newest message from the server
+// Shows 2-second windows as the server sends them. Picking an older window pauses on it.
+export default function Live({ pid, name, mode }) {
+  const [windows, setWindows] = useState([])
+  const [paused, setPaused] = useState(null) // the window to stay on, or null to follow the newest
   const [ended, setEnded] = useState('') // why the stream stopped, if it did
+  const [block, setBlock] = useState(null)
 
   useEffect(() => {
     const socket = new WebSocket(liveUrl(location, pid, mode))
     socket.onmessage = (event) => {
       const message = JSON.parse(event.data)
-      if (message.error) setEnded(message.error)
-      else setLatest(message)
+      if (message.error) {
+        setEnded(message.error)
+        return
+      }
+      const worst = Math.max(0, ...message.blockers.map((b) => b.duration_ms))
+      setWindows((old) => [...old, { ...message, worst, busy: loopBusy(message.tree) }].slice(-KEEP))
     }
     socket.onclose = (event) => {
-      if (event.code !== 1000) setEnded((old) => old || "Lost the connection to the TachyonPulse server. Check that it is still running.")
+      if (event.code !== 1000) setEnded((old) => old || 'Lost the connection to the TachyonPulse server. Check that it is still running.')
     }
     return () => socket.close()
   }, [pid, mode])
 
-  const busiest = latest?.top[0]
+  const shown = paused ?? windows.at(-1) // the window itself is kept, so it stays when it scrolls out of the strip
+  const rows = useMemo(() => groupBlockers(shown?.blockers ?? []), [shown])
+
+  const line = windows.map((w, n) => `${n + 0.5} ${100 - (w.busy ?? 0)}`)
+
+  let finding = null
+  if (shown && rows.length) finding = <><strong className={severity(shown.worst)}>{rows[0].coroutine}() blocked the event loop for up to {formatMs(shown.worst)}</strong></>
+  else if (shown) finding = <strong>{mode === 'async' ? 'Tasks and what they await' : 'Nothing is blocking the event loop'}</strong>
+
   return (
-    <article className="results">
-      <header className="live-head">
+    <article>
+      <header className="page-head">
         <div>
-          <h1>Live: PID <span className="mono">{pid}</span></h1>
-          <p className="hint" role="status">
-            {ended ? 'Stopped.' : latest ? `${mode === 'threads' ? 'Threads' : 'Async'} view, updated every 2 s. Window ${latest.window}.` : 'Recording the first 2 seconds…'}
-          </p>
+          <h1>{name || `PID ${pid}`}</h1>
+          <p className="muted">{name && `PID ${pid}. `}{mode === 'async' ? 'Async' : 'Threads'} view, a new picture every 2 seconds.</p>
         </div>
-        <button className="quiet" onClick={onStop}>{ended ? 'Close' : 'Stop watching'}</button>
+        <div className="head-actions">
+          {shown && !paused && !ended && <button onClick={() => setPaused(shown)}>Pause</button>}
+          {paused && <button className="primary" onClick={() => setPaused(null)}>{ended ? 'Show the last one' : 'Follow live'}</button>}
+          <a className="button" href="#/">{ended ? 'Close' : 'Stop watching'}</a>
+        </div>
       </header>
-      {ended && (
-        <div className="error" role="alert">
-          <strong>The live view stopped</strong>
-          <p>{ended}</p>
-        </div>
-      )}
-      {latest && (
+      {ended && <div className="error spaced" role="alert"><strong>The live view stopped</strong><p>{ended}</p></div>}
+      {!shown && !ended && <div className="skeleton tall" role="status">Recording the first 2 seconds…</div>}
+      {shown && (
         <>
-          <dl className="stats">
-            <Stat label="Samples, last 2 seconds" value={latest.samples.toLocaleString()} detail="About 1,000 a second from each busy thread" />
-            <Stat label="Since you started" value={latest.total_samples.toLocaleString()} detail={`over ${plural(latest.window, 'window')}`} />
-            <Stat label="Busiest now" value={busiest ? `${busiest.self_pct.toFixed(0)}%` : '0%'} detail={busiest?.function ?? 'The app was idle'} />
-          </dl>
-          <section className="panel">
-            <h2>Where the time went, last 2 seconds</h2>
-            <Flamegraph tree={latest.tree} colorOf={plain} />
-          </section>
-          <section className="panel">
-            <h2>Busiest functions now</h2>
-            <TopFunctions rows={latest.top} />
-          </section>
+          <p className="finding" role="status">{finding}{paused ? `, in window ${shown.window}. Paused.` : ' in the last 2 seconds.'}</p>
+          {windows.some((w) => w.busy !== null) && (
+            <section className="timeline" aria-labelledby="live-title">
+              <div className="timeline-head">
+                <h2 id="live-title">How busy the event loop was</h2>
+                <p className="mono"><strong>{(shown.busy ?? 0).toFixed(0)}%</strong> in window {shown.window}</p>
+              </div>
+              <div className="strip">
+                <svg viewBox={`0 0 ${KEEP} 100`} preserveAspectRatio="none" aria-hidden="true">
+                  <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--accent)" stopOpacity="0.5" /><stop offset="1" stopColor="var(--accent)" stopOpacity="0.02" /></linearGradient></defs>
+                  <path className="area" d={`M0.5 100L${line.join('L')}L${windows.length - 0.5} 100Z`} fill="url(#area)" />
+                  <path className="edge" d={`M${line.join('L')}`} />
+                </svg>
+                {windows.map((w) => (
+                  <button
+                    key={w.window} className={w.worst ? severity(w.worst) : ''} aria-pressed={w.window === shown.window}
+                    aria-label={`Window ${w.window}: ${(w.busy ?? 0).toFixed(0)}% busy${w.worst ? `, blocked for up to ${formatMs(w.worst)}` : ''}`} onClick={() => setPaused(w)}
+                  >
+                    <span style={{ bottom: `${w.busy ?? 0}%` }} />
+                  </button>
+                ))}
+              </div>
+              <p className="muted strip-note">One point for every 2 seconds. Red and amber points had a block. Click one to look at it.</p>
+            </section>
+          )}
+          <Workspace tree={shown.tree} kinds={shown.kinds} rows={rows} mode={mode} block={block} onBlock={setBlock} />
         </>
       )}
-      {!latest && !ended && <div className="skeleton chart-size" aria-hidden="true" />}
     </article>
   )
 }

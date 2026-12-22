@@ -310,6 +310,291 @@ Even with no profiler the speed changed by 3.4%. So this is noise from my laptop
 - A thread that is only sleeping also gets a wide bar, because I measure real time and not CPU time.
 - The project plan also names `sys.monitoring` for the detector. I use snapshots from outside, because that needs no change in the target. `sys.monitoring` is still to do.
 
+## 14 Dec 2026 (evening), a new look for the web page
+
+### What I did
+
+1. Redesigned the whole web page: dark colours, one blue colour for actions, and a code-style font for numbers.
+2. Put the three input fields in one **New recording** card, with a live countdown and a progress bar.
+3. Each saved profile is now a card with a coloured badge. I can **search** and **delete** profiles.
+4. Added a start page that explains the 3 steps to a new user.
+5. Results now start with three summary cards, then a **timeline of blocks**, then the blocker table, then the flamegraph.
+6. Added loading placeholders, clear error messages and keyboard control.
+
+### How to read the timeline
+
+Each spike is one time when the event loop was stuck. Left to right is the time in the recording. A taller and wider spike means a longer block. So one look answers "when did it happen, and how bad was it?"
+
+### Why (the logic)
+
+- **Why red, amber and green?** Red is 100 ms or more, because Python's own asyncio calls that slow in debug mode. Amber is 40 to 100 ms and green is under 40 ms. I chose the 40 ms limit myself.
+- **Why also write High, Medium and Low?** Some people cannot see the difference between red and green.
+- **Why does the page not show "blocked threads"?** My detector does not save the thread of each block. I show the number of blocks, because a thread count would be a guess.
+- **Why does delete ask first?** A deleted recording cannot come back.
+- **Did the profiler change?** No. I only added one new API route for delete, and the longest block to the saved list.
+
+### How I tested it
+
+- A test that deletes one profile and checks that only its blocks are removed. I wrote it before the code and saw it fail first.
+- 35 Python tests and 3 JavaScript tests pass.
+- In the browser I made real recordings in both modes, and tried a wrong PID, search, delete, zoom, keyboard keys, a stopped server and phone, small and laptop window sizes. I used a copy of the database, so my real recordings were safe.
+
+### Problems I faced and how I fixed them
+
+| Problem | Reason | Fix |
+|---|---|---|
+| The red bars were hidden | The flamegraph had its own small scroll area and blockers are at the bottom | Show the full flamegraph |
+| The flamegraph looked empty for a moment | It animated its first drawing | Draw at once, animate only the zoom |
+| Keyboard users lost their place after delete | The button with the focus was gone | Move the focus to the list title |
+
+## 14 Dec 2026 (night), a one-page website
+
+### What I did
+
+1. Made a one-page website that explains TachyonPulse to a visitor. It is in the `site/` folder.
+2. Chose the look from three options. I picked **Console**: dark grey, thin lines and one amber button.
+3. Recorded the demo app before and after fixing one line, to show a real result on the page.
+
+### What is on the page
+
+| Part | What the visitor sees |
+|---|---|
+| Top | The promise "Find the line that froze your app" and a real recording |
+| 1. Give it a process ID | The command and its real output |
+| 2. Read the worst line first | The table of blocking lines |
+| 3. Follow the calls down to it | Two graphs, for threads and for async tasks |
+| 4. Fix it and record again | Before: longest block 49.5 ms. After: 0 blocks |
+| What it needs | Python 3.15, permission, Node.js, and what is not proven yet |
+| End | Two commands to try it, and a GitHub button |
+
+### The before and after test
+
+- Before: line 62 was `time.sleep(0.05)`. TachyonPulse found 4 blocks, the longest 49.5 ms.
+- After: line 62 was `await asyncio.sleep(0.05)`. TachyonPulse found no blocks.
+- Both waits are 50 ms. The first one stops everybody. The second one lets other work continue.
+- I changed the line in a temporary copy. The demo app in the project still has its bug, because I need it.
+
+### Why (the logic)
+
+- **Plain HTML and CSS, not React.** The page only shows text and pictures, so it needs no build step.
+- **Real pictures only.** Every picture comes from my own dashboard. Nothing is drawn or made up.
+- **Honest claims.** The page does not say "under 2% overhead", because I have not proven it.
+- **Not online.** I open the file on my laptop. I will publish it only if Infotact allows it.
+
+### How I tested it
+
+- The Hallmark checker found 0 failures at the end. It checks contrast, sizes, word count and phone layout.
+- I checked the page in Chrome at widths from 320 to 1920 pixels. It never scrolls sideways.
+- The graph buttons work with the mouse and the arrow keys. Without JavaScript, both graphs still show.
+
+### Problems I faced and how I fixed them
+
+| Problem | Fix |
+|---|---|
+| The top picture was too small to read on a phone | Phones get a separate picture made at phone size |
+| One screen had too many words | Shortened the text |
+| The menu was 2 pixels too wide on a phone | Made the gap smaller |
+
+> **In the viva I can say:** "I made a small website for the project with real results only. It shows one line of code before and after the fix: four blocks before, none after. I did not claim low overhead, because my benchmark has not proven it yet."
+
+## 19 Dec 2026, comparing two recordings, and what class 5 taught
+
+**What I built today**
+
+1. **Compare two recordings.** Before, I could only look at one recording at a time. Now I can pick an older
+   recording and see what changed. Example: I record the app, fix a line, record again, and compare.
+   - New file `tachyonpulse/diff.py` with three small functions.
+   - New command: `python -m tachyonpulse diff 3 4` prints a table, biggest change first.
+   - New API route: `GET /api/diff?before=3&after=4`.
+   - In the dashboard, every recording now has a box "Compare with an older recording". It opens a page with a
+     table (before %, after %, change) and a flame graph where red bars take more of the time and green bars less.
+
+2. **Two database fixes from class 5 (SQL day).**
+   - An **index** on `blockers(profile_id)`. Every profile page asks "give me the blockers of profile 4". Without
+     an index, SQLite reads every row of the table. With the index it jumps straight to the right rows, like the
+     index at the back of a book. A test checks that SQLite really uses it (`EXPLAIN QUERY PLAN`).
+   - **Foreign keys switched on.** My `blockers` table already said `REFERENCES profiles(id)`, but SQLite ignores
+     that unless you run `PRAGMA foreign_keys = ON` on every connection. Now a blocker for a profile that does not
+     exist is refused. A test checks that too.
+
+3. **Papers for the portal and the review**: `docs/WEEKLY.md` (week 1 and week 2 write-ups to paste into the
+   portal) and `docs/DEMO.md` (a 5-minute script for sharing my screen at the review).
+
+**How the comparison works, in simple words**
+
+I do not compare seconds, I compare **shares**. If a function was running in 30 of 100 samples, its share is
+30%. A 5-second recording and a 10-second recording have different counts, but shares can still be compared.
+`change = share after - share before`. A positive change means the function now takes more of the time.
+
+**A bug I found by looking at the screen**
+
+The first time I opened the compare page, every bar in the flame graph was red. The reason: the first level of the
+tree is the thread id, like `tid:12300`. Thread ids are new every time the app starts, so the "before" recording
+never had a `tid:12300`, and every path looked new. Fix: match a thread by the first function it runs, not by its
+id. I wrote a test for this first, saw it fail, then fixed the code and saw it pass. Now only the event loop path is
+red, which is correct.
+
+**Something surprising**
+
+After fixing the blocking sleep, the function `IocpProactor._poll` got +2.1 points. That looks bad but it is good
+news: `_poll` is where the event loop **waits** for work. When nothing blocks it, it waits more. In thread mode,
+waiting counts as time. I wrote this on the page so nobody misreads it.
+
+**What the class said that matters for my project** (session 5, 18 Dec)
+
+- Commit every day. The portal has 20 commit slots, one per day. Small real work each day, not one big dump.
+- You need 10 commits to be allowed into the mid review. The mid review is expected this week or next. The
+  final review for month 1 is expected around 28 or 29 Dec, after 12 sessions.
+- At the review you share your screen for 4 to 5 minutes, explain, and they check the work.
+- Week 1 commits must be inside the week 1 dates. Late work is not accepted. If the portal does not count
+  something, message the admin of the Python development WhatsApp group.
+- Use AI to help, but understand every part. The trainer said concepts matter more than code.
+
+**Results today**: 45 Python tests and 4 dashboard tests pass. Linter clean. Build works.
+
+## 19 Dec 2026 (later), applying classes 3 and 4
+
+I went back to the recordings of class 3 (clean code, 14 Dec) and class 4 (Git and CI, 15 Dec) and checked my
+project against every rule.
+
+**Class 3: clean code**
+
+- **PEP 8 with a tool.** The trainer named black, flake8 and ruff. I use **ruff**, which does both jobs: `ruff check`
+  finds style problems and common bugs, `ruff format` lays out every file the same way. It found 9 problems. The
+  real ones: a `lambda` saved in a variable (PEP 8 says use `def`), and two `zip()` calls without `strict=True`.
+  With `strict=True`, if Tachyon ever gives two lists of different lengths, the code stops with an error instead of
+  quietly dropping data.
+- **No magic numbers.** The 20 ms blocker limit was typed in four files. Now it is one named constant,
+  `DEFAULT_THRESHOLD_MS` in `blocker.py`, and the other files use it. Same for the sample rate (`SAMPLE_RATE_HZ`),
+  the table size (`TOP_LIMIT`), the default recording time and the port. If I change the limit, I change one line.
+- **Type hints** on every function in the package. Two short names explain the data: `Timeline` (samples per thread
+  with their time) and `Stacks` (how many times each stack was seen). `Frame` is now a typed `NamedTuple`.
+- **Naming** was already fine: snake_case for functions and variables, PascalCase for classes, UPPER_CASE for
+  constants.
+- **Error handling.** Expected errors become clear messages: a wrong PID gives "Could not record PID ..." in the
+  terminal and a 422 answer in the API. Unexpected errors never show a traceback to the user: FastAPI answers
+  "Internal Server Error" and the full traceback goes to the server log, which is what the trainer said to do.
+
+**Class 4: Git and CI**
+
+- **CI (continuous integration).** New file `.github/workflows/ci.yml`. On every push GitHub Actions runs ruff, all
+  Python tests (also the real attach test) and the dashboard lint, tests and build. If something breaks, GitHub shows
+  a red cross on the commit.
+- **Commits.** 20 commits a month, about 5 a week, each one counted for me alone. Small real work every day.
+- **Branches and pull requests** are for teams. I work alone, so I commit to `main`, but the CI checks every push
+  the same way it would check a pull request.
+
+**Results**: ruff finds 0 problems, 45 Python tests and 4 dashboard tests pass, dashboard lint clean.
+
+## 19 Dec 2026 (night), a professional process
+
+**Which software model do I use?** Incremental delivery, with the V-model inside each increment
+(see `docs/PROCESS.md`).
+- **Incremental:** every week adds one working piece, and the tool always works. That matches the internship:
+  a commit every day and demos at two reviews.
+- **V-model inside:** before I write code I decide how it will be checked. Requirement goes with an acceptance
+  test, design with an integration test, code with a unit test.
+- **Risk first (from the spiral model):** the riskiest thing is done first. On day 1 I checked that Tachyon can
+  attach on Windows before building anything else.
+- **Why not waterfall:** waterfall tests only at the end. Tachyon is new, and two surprises happened (no async plus
+  all-threads together, folded stacks lose time). With increments each surprise changed one week, not the project.
+
+**Traceability table.** Every requirement from the official document has an ID (R1 to R13), the file that does
+it, the test that proves it, and its status. It shows at a glance what is done and what is left.
+
+**Definition of done.** Eight checks, from tests and coverage to a browser check at phone size and green CI.
+
+**New quality gate:** CI now fails if tests cover less than 90% of the code. Today: 93%.
+
+**UX audit.** I checked the dashboard with a UX checklist plugin and real screenshots at 1280 px and 375 px.
+No horizontal scrolling, focus outlines are visible, motion stops when the user asks for less motion, and delete
+asks first and names the recording. One rule failed: the form only showed the browser's own popup when you pressed
+the button. Now each field shows a clear message under it when you leave it ("Record for 1 to 60 seconds"), and
+the message goes away while you type. A test checks every message.
+
+## 20 Dec 2026, the live view
+
+**What it does.** Enter a PID and press **Watch live**. Every 2 seconds the dashboard shows what the app did in the
+last 2 seconds: a flamegraph, the busiest functions, and a running total. It runs until you press Stop.
+
+**How it works, step by step.**
+1. The browser opens a **WebSocket**: one connection that stays open, so the server can send whenever it has news.
+   Normal HTTP is "ask, get one answer"; a WebSocket is "keep talking".
+2. The server records 2 seconds with Tachyon, turns it into a flamegraph tree (`live.py`), and sends it.
+3. It repeats until the browser leaves or the app exits. Then it sends a clear message and stops.
+
+**Three professional details.**
+- **The server stays responsive.** Tachyon runs in a worker thread (`asyncio.to_thread`), so the server can still
+  answer other requests while it waits. Otherwise the tool would block its own event loop, the exact bug it finds.
+- **Only pages from this computer may connect.** Browsers do not apply CORS to WebSockets, so any website could open
+  one. The server checks the Origin header and refuses other sites with code 1008 (policy violation).
+- **Recording stops when the browser leaves.** A test proves it: the fake recorder never runs out, the client leaves,
+  and the test only finishes because the server stopped.
+
+**Tested before coding.** I wrote 7 tests first and watched them fail, then wrote the code. One test attaches to a
+real process. Then I tried it in a real browser and found a bug the tests missed: uvicorn needs the `websockets`
+package for WebSockets, and without it the browser got "404". Now it is a dependency. Lesson: unit tests use a test
+client that skips the real network, so a real check is still needed.
+
+## 20 Dec 2026 (night), a new workspace for the dashboard
+
+**Why.** I studied how real profilers work (Datadog, Sentry, Grafana Pyroscope, Google Cloud Profiler, py-spy). They
+do not start with big number cards. They put the answer and the evidence on one screen. The design and code here are
+my own; I only learned which features matter.
+
+**What changed for the user.**
+
+| Before | Now |
+|---|---|
+| Find the PID by hand and type it | Pick the app by name from a list of running Python apps |
+| Four number cards | One sentence: "The event loop was blocked for 1.37 s of 5 s, 39 times, by 3 lines of code" |
+| Flamegraph full of framework rows | "Only my code" and "Hide waiting" show the slow function at once |
+| No search | Search a function or file and see its share of the time |
+| Only the line number of a blocker | The source code around the line, with the line marked |
+| Live view shows only the newest window | A strip of the last 2 minutes. Click an older window to pause on it |
+
+**How the new parts work.**
+- **App list** (`processes.py`): the `psutil` library lists the programs. I show only the program's name, never its
+  arguments, because people sometimes put passwords there.
+- **Your code or library code** (`sources.py`): a file inside `site-packages` is a library, a file inside Python's own
+  folder is Python, everything else is yours.
+- **Only my code** (`profile.js`): library bars are taken out, and their time goes to your function that called them.
+  So no time is lost.
+- **Hide waiting**: an event loop with nothing to do sits in a "wait" function. That time is taken out, so the bars show
+  only work.
+
+**A mistake I found by measuring.** My first app list read every detail of about 300 programs every 5 seconds. One
+request took 1 second of CPU. A profiler must be light, so now it reads only the name first, and the details only for
+Python programs. The time went from about 1 second to about 0.01 second.
+
+**Another mistake, found by looking.** In Compare, more waiting was painted red, as if it were worse. But more waiting
+means the event loop is free, which is good. Now it has no warning colour, and the sentence says "spent more of its
+time free".
+
+**How I tested it.** 74 Python tests (94% coverage) and 14 dashboard tests. Then a script used the page in real Chrome
+like a person: record, search, filter, open details, delete, pause live, use only the keyboard, a wrong PID, and a
+recording that does not exist. Sizes: 375, 1280 and 1440 pixels, light and dark.
+
+## 20 Dec 2026 (late night), the hologram look
+
+**What changed.** The dashboard now looks like a projected hologram, but every shape still shows real data.
+- **Flamegraph in 3D.** The bars are glass plates that float above a grid. Drag to turn them, click to zoom, and
+  **Reset view** puts everything back.
+- **Target lock.** Brackets snap onto the bar under the mouse and show its name and share of the time. The plus-shaped
+  mouse pointer is called a **crosshair**. It means "point at an exact place".
+- **Dot timeline.** Each light is one block. Further right is later, higher is longer.
+- **Live area graph.** It shows how busy the event loop was over the last 2 minutes.
+- **Core on the start page.** The last recording with blocks, drawn as rings. It is the same flamegraph bent into a
+  circle: each ring is one level of calls.
+
+**How it works.** The flamegraph is still drawn by d3-flame-graph, as the project asks. Around it, `Hologram.jsx` turns
+the whole plane with CSS 3D transforms (`perspective`, `rotateX`, `rotateY`). No 3D library is needed. The thickness
+comes from four live copies of the drawing placed behind it.
+
+**What I was careful about.** A drag must not count as a click. Text stays readable, because the graph rests almost
+flat. People who turn off animations in Windows get no moving parts. The Functions table shows the same data without 3D.
+There is only a dark theme now, because a hologram is made of light.
+
 # Part C: Viva questions and answers
 
 **1. What is TachyonPulse?**
@@ -370,7 +655,7 @@ Self time is when the function itself was running. Total time also includes the 
 `profiles` (one row for each recording) and `blockers` (one row for each block found). `profile_id` connects them. This is a one-to-many relation.
 
 **20. How do the frontend and backend talk to each other?**
-With a REST API that sends JSON. `POST /api/profiles` makes a recording, `GET /api/profiles` gives the list, and `GET /api/profiles/{id}` gives one profile with its flamegraph data.
+With a REST API that sends JSON. `POST /api/profiles` makes a recording, `GET /api/profiles` gives the list, and `GET /api/profiles/{id}` gives one profile with its flamegraph data, and `DELETE /api/profiles/{id}` removes one.
 
 **21. What happens if the PID is wrong?**
 Tachyon fails, my sampler raises a `SamplerError`, the server answers with code 422, and the page shows the message.
@@ -381,6 +666,121 @@ A round where nothing is changed. If the control also moves, that movement is no
 **23. Did you reach the 2% overhead goal?**
 Not proven yet. In my first run the noise was about 3%, even without the profiler. I need to repeat it in quieter conditions. (Update this answer after the next run.)
 
+**24. Why is the delete route safe in the database?**
+It removes the blocks and the profile in one transaction. Either both are deleted or nothing is.
+
+**25. How does the countdown work if the server answers only at the end?**
+The page knows how many seconds I asked for, so it counts down by itself. After zero it shows "Finding blocks and saving" until the server answers.
+
+**26. What changed between the before and after recordings?**
+Only one line. `time.sleep(0.05)` became `await asyncio.sleep(0.05)`. The wait is the same length, but the second one gives control back to the event loop.
+
+**27. Why did the recording find 4 blocks if you made 7 calls?**
+I recorded for 5 seconds, and the calls took longer than that. It caught the calls that happened during the recording.
+
+
+**28. How do you compare two recordings of different lengths?**
+I compare shares, not counts. Share = samples where the function was running / all samples x 100. Then change =
+share after - share before.
+
+**29. Why did the waiting function get bigger after the fix?**
+In thread mode the profiler also counts waiting. Once the blocking sleep was gone, the event loop spent more time
+waiting for new work, so its waiting function `_poll` grew. That is a sign of a healthy loop.
+
+**30. Why match threads by their first function?**
+Thread ids change each time the app starts. If I matched by id, nothing from the old recording would match.
+
+**31. What is an index and where did you use one?**
+An index is a sorted helper structure (SQLite uses a B-tree) that finds rows without reading the whole table. I
+put one on `blockers(profile_id)`, because every profile page looks up blockers by that column.
+
+**32. What is a primary key and a foreign key in your database?**
+`profiles.id` is the primary key: it names each recording uniquely. `blockers.profile_id` is a foreign key: it
+points to the profile the blocker belongs to. That is a one-to-many relation: one profile has many blockers.
+
+**33. Explain ACID with your project.**
+Atomicity: saving a profile and its blockers happens in one transaction, all or nothing. Consistency: the foreign
+key stops a blocker without a profile. Isolation: SQLite lets one writer at a time, so two saves do not mix.
+Durability: after the commit the data is on disk and survives a restart.
+
+**34. Which CRUD operations does your API have?**
+Create: `POST /api/record`. Read: `GET /api/profiles`, `GET /api/profiles/{id}`, `GET /api/diff`.
+Delete: `DELETE /api/profiles/{id}`. There is no Update, because a recording should never change after it is made.
+
+**35. What is PEP 8 and how do you follow it?**
+PEP 8 is the official Python style guide. I do not check it by eye: `ruff check` and `ruff format` check every file,
+on my laptop and again in CI on every push.
+
+**36. What is a magic number? Show one you removed.**
+A number in the code with no name, so the reader does not know why it is there. `threshold_ms=20` was in four files.
+Now it is `DEFAULT_THRESHOLD_MS = 20` in one place, with a comment saying why 20.
+
+**37. Why type hints if Python does not check them when it runs?**
+They tell the reader, the editor and tools what goes in and what comes out. `find_blockers(timeline: Timeline,
+threshold_ms: float) -> list[dict]` explains itself.
+
+**38. How do you handle errors?**
+Errors I expect, like a wrong PID, become a short message for the user. Errors I do not expect are not hidden, but the
+traceback goes to the server log, not to the user's screen.
+
+**39. What is CI and what does yours do?**
+Continuous integration: every push is checked automatically. Mine runs ruff, all Python tests and the dashboard
+lint, tests and build on Windows with Python 3.15.
+
+**40. What is the difference between Git and GitHub?**
+Git is the tool on my laptop that keeps the history of every change. GitHub is the website that stores a copy of
+that history online and runs my CI.
+
+**41. Which software engineering model did you follow?**
+Incremental delivery with the V-model inside each increment, and the riskiest work first. Weekly increments
+match the plan and the daily commits, and the V-model means every requirement has a test decided before coding.
+
+**42. What is the difference between the waterfall model and the V-model?**
+Both go step by step. The V-model pairs every planning step with a testing step (requirement with acceptance
+test, design with integration test, code with unit test), so testing is planned from the start, not left to the end.
+
+**43. What is a traceability matrix?**
+A table that links each requirement to the code that does it and the test that proves it. Mine is in
+`docs/PROCESS.md`.
+
+**44. What is code coverage, and what is yours?**
+The share of code lines that the tests run. Mine is 93%, and CI fails below 90%.
+
+**45. What is a WebSocket, and why use it for the live view?**
+A connection that stays open in both directions. With normal HTTP the browser must keep asking "anything new?";
+with a WebSocket the server sends each 2-second update as soon as it is ready.
+
+**46. Why does the live view run Tachyon in a thread?**
+Recording takes 2 seconds. Run directly, it would block the server's event loop and nothing else could be answered.
+`asyncio.to_thread` runs it in a worker thread, and the loop keeps serving.
+
+**47. How did you protect the WebSocket?**
+The server only listens on 127.0.0.1, checks the Host header, and checks the Origin header so a page from another
+website cannot open a stream. Bad input (PID 0, unknown mode) is refused with code 1008.
+
+**48. How does the tool know which code is mine?**
+By the folder of the file. `site-packages` means library, Python's own folder means Python, anything else is yours.
+Async recordings do not contain full paths, so this filter is hidden there.
+
+**49. If you hide library code, is the result still correct?**
+Yes. The hidden time is not deleted. It is given to your function that called the library, because that is the code
+you can change.
+
+**50. How is your project different from Datadog or Pyroscope?**
+They are big paid or server-based systems for many machines. Mine is small and local, needs no code change, uses
+Python 3.15's new built-in profiler, and has one special skill: it names the exact line that blocks an async event loop.
+
+**51. Why does the app list not show the full command?**
+A command can contain passwords or tokens. The page shows only the program name.
+
+**52. Did you use a 3D library for the hologram effect?**
+No. The browser can turn any element in 3D with CSS. The flamegraph is still d3-flame-graph, so clicks, search and text
+keep working.
+
+**53. Is the 3D only decoration?**
+The shapes and sizes are real data. The turning itself is for exploring and for the look, so the graph starts almost
+flat, and the same numbers are in a plain table.
+
 # Current status
 
 | Part | Status |
@@ -388,8 +788,11 @@ Not proven yet. In my first run the noise was about 3%, even without the profile
 | Week 1: attach command, target app | Done |
 | Week 2: async view, flamegraph dashboard | Done |
 | Blocker detector, SQLite storage, FastAPI server | Done |
+| One-page website | Done, on my laptop only |
 | Mid review check 1: find the hidden 50 ms sleep | Passed |
 | Mid review check 2: overhead under 2% | Benchmark ready, result not clear yet |
-| Week 3: compare two profiles, live streaming | To do |
-| Week 4: hung-process dumps, search, HTML report, sys.monitoring | To do |
+| Week 3: compare two profiles | Done |
+| Week 3: live streaming | Done |
+| Professional dashboard: app list, search, only my code, source lines | Done |
+| Week 4: hung-process dumps, HTML report, sys.monitoring | To do |
 | Final: Docker, report, slides, demo | To do |

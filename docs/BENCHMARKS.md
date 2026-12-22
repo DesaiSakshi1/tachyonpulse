@@ -15,6 +15,18 @@ Result: 5 blocks found, **47.1 to 49.0 ms** each, all pointing to `target_app/ap
 `/fast` was not reported. `target_app` contains no TachyonPulse code.
 `tests/test_live_attach.py` repeats this check on a real process in every test run.
 
+### Before and after the fix
+
+`/blocking` and `/fast` were called 7 times each while recording for 5 seconds (`record <PID> -d 5`).
+The second run used a temporary copy of `target_app` with only line 62 changed.
+
+| Line 62 | Blocks over 20 ms | Length |
+|---|---|---|
+| `time.sleep(0.05)` | 4 | 48.6 to 49.5 ms |
+| `await asyncio.sleep(0.05)` | 0 | none |
+
+The recording is shorter than the 7 calls, so it caught 4 of them.
+
 ## 2. Overhead below 2%: not proven yet
 
 Method: `python -m benchmarks.overhead`. 12 blocks, 5 seconds per round, 32 connections calling `/health`,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { baseName, changeTone, fieldProblem, liveUrl, formatChange, formatMs, groupBlockers, severity } from './lib.js'
+import { baseName, changeTone, fieldProblem, liveUrl, parseRoute, title, formatChange, formatMs, groupBlockers, severity } from './lib.js'
 
 test('severity changes exactly at 40 and 100 ms', () => {
   assert.deepEqual([39.9, 40, 99.9, 100].map(severity), ['low', 'medium', 'medium', 'high'])
@@ -35,4 +35,16 @@ test('PID and seconds give a clear message, or nothing when valid', () => {
 test('the live stream uses the same server as the page, secure when the page is', () => {
   assert.equal(liveUrl({ protocol: 'http:', host: '127.0.0.1:8000' }, 42, 'threads'), 'ws://127.0.0.1:8000/api/live?pid=42&mode=threads')
   assert.equal(liveUrl({ protocol: 'https:', host: 'example.test' }, 7, 'async'), 'wss://example.test/api/live?pid=7&mode=async')
+})
+
+test('the address opens the right page, and a broken one opens the start page', () => {
+  assert.deepEqual(parseRoute('#/recording/3'), { view: 'recording', id: 3 })
+  assert.deepEqual(parseRoute('#/compare/1/3'), { view: 'compare', before: 1, after: 3 })
+  assert.deepEqual(parseRoute('#/live/42/async'), { view: 'live', pid: 42, mode: 'async' })
+  for (const bad of ['', '#/recording/x', '#/compare/1', '#/live/-2', '#/nothing']) assert.deepEqual(parseRoute(bad), { view: 'home' })
+})
+
+test('a recording is named after its program', () => {
+  assert.equal(title({ name: 'shop.py', pid: 1 }), 'shop.py')
+  assert.equal(title({ name: '', pid: 8704 }), 'PID 8704')
 })

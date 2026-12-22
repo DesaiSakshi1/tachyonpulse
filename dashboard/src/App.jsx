@@ -1,137 +1,112 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from './lib.js'
-import ProfileList from './ProfileList.jsx'
-import RecordCard from './RecordCard.jsx'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Compare from './Compare.jsx'
+import Home from './Home.jsx'
+import { api, parseRoute } from './lib.js'
 import Live from './Live.jsx'
-import Results, { ResultsSkeleton } from './Results.jsx'
-import '@fontsource-variable/recursive/mono.css'
+import RecordBar from './RecordBar.jsx'
+import Recording from './Recording.jsx'
+import Recordings from './Recordings.jsx'
+import useProcesses from './useProcesses.js'
+import '@fontsource-variable/ibm-plex-sans/wght.css'
+import '@fontsource/chakra-petch/500.css'
+import '@fontsource/chakra-petch/600.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/600.css'
 import './App.css'
 
-function Welcome({ onStart }) {
-  return (
-    <div className="welcome">
-      <h1>See what is slowing down a running Python app</h1>
-      <p className="hint">Your app keeps running and needs no code changes.</p>
-      <ol>
-        <li>
-          <h2>Find the process ID</h2>
-          <p>In PowerShell, run <code>Get-Process python</code> and copy the number under Id. Inside your app, <code>os.getpid()</code> gives the same number.</p>
-        </li>
-        <li>
-          <h2>Record for a few seconds</h2>
-          <p>Enter the PID and press Record profile. Use your app while it records, so the slow part really happens.</p>
-        </li>
-        <li>
-          <h2>Read the result</h2>
-          <p>Start with the red blocks. Each one names the line that held everything else up.</p>
-        </li>
-      </ol>
-      <button className="primary" onClick={onStart}>Start a recording</button>
-    </div>
-  )
+function onHashChange(changed) {
+  addEventListener('hashchange', changed)
+  return () => removeEventListener('hashchange', changed)
+}
+
+// Loads one recording. It is remounted for each id, so a slow old answer can never land on a new page.
+function OpenRecording({ id, recordings, onDelete }) {
+  const [recording, setRecording] = useState(null)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let wanted = true
+    api(`/profiles/${id}`).then(
+      (loaded) => { if (wanted) { setRecording(loaded); setError('') } },
+      (problem) => { if (wanted) setError(problem.message) },
+    )
+    return () => { wanted = false }
+  }, [id, attempt])
+
+  if (error) return <div className="error" role="alert"><strong>Could not open this recording</strong><p>{error}</p><button onClick={() => setAttempt(attempt + 1)}>Try again</button></div>
+  if (!recording) return <div className="skeleton tall" role="status" aria-label="Opening the recording" />
+  return <Recording recording={recording} recordings={recordings} onDelete={onDelete} />
 }
 
 export default function App() {
-  const [profiles, setProfiles] = useState(null) // null = not loaded yet
+  const hash = useSyncExternalStore(onHashChange, () => location.hash)
+  const route = parseRoute(hash)
+  const processes = useProcesses()
+  const [recordings, setRecordings] = useState(null) // null = not loaded yet
   const [listError, setListError] = useState('')
-  const [currentId, setCurrentId] = useState(null)
-  const [profile, setProfile] = useState(null)
-  const [error, setError] = useState('')
-  const [compareWith, setCompareWith] = useState(null) // id of an older recording, or null
-  const [live, setLive] = useState(null) // { pid, mode } while the live view is open
-  const wanted = useRef(null) // the last profile asked for, so a slow older answer is ignored
-  const pid = useRef(null)
+  const [target, setTarget] = useState({ pid: '', mode: 'threads', duration: 5 })
+  const [recording, setRecording] = useState(null) // the request while one is running
+  const [problem, setProblem] = useState(null) // { heading, text, hash }, shown only on the page where it happened
   const main = useRef(null)
 
   const loadList = useCallback(() => api('/profiles').then(
-    (list) => { setProfiles(list); setListError('') },
-    (problem) => setListError(problem.message),
+    (list) => { setRecordings(list); setListError('') },
+    (error) => setListError(error.message),
   ), [])
 
   useEffect(() => { loadList() }, [loadList])
+  useEffect(() => { main.current.scrollTop = 0; scrollTo(0, 0) }, [hash]) // on a phone the whole page scrolls
 
-  function show(id) {
-    wanted.current = id
-    setCurrentId(id)
-    setProfile(null)
-    setError('')
-    setCompareWith(null)
-    setLive(null)
-  }
-
-  async function open(id) {
-    show(id)
-    main.current.scrollTop = 0
-    // On a small window the results are below the list, so bring them into view.
-    if (matchMedia('(max-width: 900px)').matches) main.current.scrollIntoView()
+  async function record(request) {
+    setTarget(request)
+    setRecording(request)
+    setProblem(null)
     try {
-      const loaded = await api(`/profiles/${id}`)
-      if (wanted.current === id) setProfile(loaded)
-    } catch (problem) {
-      if (wanted.current === id) setError(problem.message)
+      const { id } = await api('/profiles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request) })
+      await loadList()
+      location.hash = `#/recording/${id}`
+    } catch (error) {
+      setProblem({ heading: 'Recording failed', text: error.message, hash: location.hash, hint: 'Check that the app is still running and uses the same Python version as TachyonPulse.' })
+    } finally {
+      setRecording(null)
     }
   }
 
-  async function saved(id) {
-    await loadList()
-    await open(id)
+  function watch(request) {
+    setTarget(request)
+    setProblem(null)
+    location.hash = `#/live/${request.pid}/${request.mode}`
   }
 
   async function remove(id) {
     try {
       await api(`/profiles/${id}`, { method: 'DELETE' })
-    } catch (problem) {
-      setListError(`Could not delete the recording. ${problem.message}`)
-      return
+      await loadList()
+      location.hash = '#/'
+    } catch (error) {
+      setProblem({ heading: 'Could not delete the recording', text: error.message, hash: location.hash })
     }
-    if (wanted.current === id) show(null)
-    await loadList()
-  }
-
-  function startRecording() {
-    pid.current.scrollIntoView({ block: 'center' })
-    pid.current.focus()
-  }
-
-  function watchLive(target) {
-    show(null)
-    setLive(target)
-    if (matchMedia('(max-width: 900px)').matches) main.current.scrollIntoView()
-  }
-
-  let content = <Welcome onStart={startRecording} />
-  if (live) {
-    content = <Live key={`${live.pid}-${live.mode}`} pid={live.pid} mode={live.mode} onStop={() => setLive(null)} />
-  } else if (error) {
-    content = (
-      <div className="error" role="alert">
-        <strong>Could not open this profile</strong>
-        <p>{error}</p>
-        <button className="quiet" onClick={() => open(currentId)}>Try again</button>
-      </div>
-    )
-  } else if (profile && compareWith) {
-    content = <Compare key={`${compareWith}-${profile.id}`} before={compareWith} after={profile.id} onClose={() => setCompareWith(null)} />
-  } else if (profile) {
-    content = <Results key={profile.id} profile={profile} profiles={profiles} onCompare={setCompareWith} />
-  } else if (currentId) {
-    content = <ResultsSkeleton />
   }
 
   return (
-    <div className="layout">
-      <aside>
-        <button className="brand" onClick={() => show(null)} title="Back to the start page">
-          <svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true">
-            <path d="M1 13h6l3-10 5 15 4-9 2 4h6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-          </svg>
-          <span>TachyonPulse</span>
-        </button>
-        <RecordCard pidRef={pid} onSaved={saved} onLive={watchLive} />
-        <ProfileList profiles={profiles} currentId={currentId} error={listError} onRetry={loadList} onOpen={open} onDelete={remove} />
-      </aside>
-      <main ref={main}>{content}</main>
+    <div className="layout" data-view={route.view}>
+      <header className="top">
+        <a className="brand" href="#/">
+          <svg viewBox="0 0 28 20" width="25" height="18" aria-hidden="true"><path d="M1 13h6l3-10 5 15 4-9 2 4h6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" /></svg>
+          TachyonPulse
+        </a>
+        <RecordBar processes={processes} target={target} onTarget={(change) => setTarget((old) => ({ ...old, ...change }))} recording={recording} onRecord={record} onLive={watch} />
+      </header>
+      <Recordings recordings={recordings} currentId={route.id ?? route.after} error={listError} onRetry={loadList} />
+      <main ref={main}>
+        {problem?.hash === hash && <div className="error" role="alert"><strong>{problem.heading}</strong><p>{problem.text}</p>{problem.hint && <p>{problem.hint}</p>}<button onClick={() => setProblem(null)}>Dismiss</button></div>}
+        {route.view !== 'home' && <a className="all-link" href="#/">All recordings</a>}
+        {route.view === 'home' && <Home latest={recordings?.find((r) => r.blockers > 0) ?? recordings?.find((r) => r.mode === 'threads')} processes={processes} busy={!!recording} target={target} onRecord={record} onLive={watch} />}
+        {route.view === 'recording' && <OpenRecording key={hash} id={route.id} recordings={recordings} onDelete={remove} />}
+        {route.view === 'compare' && <Compare key={hash} before={route.before} after={route.after} />}
+        {route.view === 'live' && <Live key={hash} pid={route.pid} name={processes?.find((p) => p.pid === route.pid)?.name} mode={route.mode} />}
+      </main>
     </div>
   )
 }

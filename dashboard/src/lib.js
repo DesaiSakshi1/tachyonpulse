@@ -71,3 +71,26 @@ export function liveUrl(page, pid, mode) {
   const scheme = page.protocol === 'https:' ? 'wss' : 'ws'
   return `${scheme}://${page.host}/api/live?pid=${pid}&mode=${mode}`
 }
+
+// What to call a recording. Recordings made before names were saved only have a PID.
+export const title = (recording) => recording.name || `PID ${recording.pid}`
+
+export const when = (recording, dateStyle = 'medium') =>
+  new Date(recording.created_at).toLocaleString([], { dateStyle, timeStyle: 'short' })
+
+// The address after # decides what is open, so Back, reload and bookmarks work.
+export function parseRoute(hash) {
+  const [view, ...rest] = hash.replace(/^#\/?/, '').split('/')
+  const ids = rest.map(Number)
+  const valid = (count) => ids.length >= count && ids.slice(0, count).every((id) => Number.isInteger(id) && id > 0)
+  if (view === 'recording' && valid(1)) return { view, id: ids[0] }
+  if (view === 'compare' && valid(2)) return { view, before: ids[0], after: ids[1] }
+  if (view === 'live' && valid(1)) return { view, pid: ids[0], mode: rest[1] === 'async' ? 'async' : 'threads' }
+  return { view: 'home' }
+}
+
+// The flame graph's name for the function that holds a blocking line.
+export const blockerName = (blocker) => `${baseName(blocker.file)}:${blocker.function}`
+
+// Whose code a function is, as the server's `kinds` name it.
+export const KIND = { own: 'Your code', library: 'Library', python: 'Python' }
