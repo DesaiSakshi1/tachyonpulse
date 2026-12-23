@@ -23,7 +23,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 class RecordRequest(BaseModel):
     pid: int = Field(gt=0)
     duration: int = Field(default=5, ge=1, le=60)
-    mode: Literal["threads", "async"] = "threads"
+    mode: Literal["threads", "exact", "async"] = "threads"
     threshold_ms: float = Field(default=blocker.DEFAULT_THRESHOLD_MS, gt=0)
 
 

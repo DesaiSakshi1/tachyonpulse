@@ -1,8 +1,9 @@
 """One recording from start to finish: sample, analyse, save. Used by the CLI, the server and the live view."""
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import NamedTuple
 
-from tachyonpulse import blocker, folded, processes, sampler, sources, storage
+from tachyonpulse import blocker, exact, folded, processes, sampler, sources, storage
 
 DEFAULT_SECONDS = 10
 
@@ -24,15 +25,17 @@ def capture(
     """Sample `pid` and analyse the result without saving it.
 
     threads: every thread, plus event-loop blockers (needs timestamps)
+    exact:   the same as threads, but the blockers are measured inside the app with sys.monitoring
     async:   asyncio tasks with their full await chains, in a format without timestamps or folders
-    Tachyon cannot do both in one run.
+    Tachyon cannot do threads and async in one run.
     """
     if mode == "async":
         return Capture(sampler.record_async(pid, duration), [], {})
-    timeline = sampler.record_threads(pid, duration)
-    return Capture(
-        folded.from_timeline(timeline), blocker.find_blockers(timeline, threshold_ms), sources.kinds(timeline)
-    )
+    with ThreadPoolExecutor(max_workers=1) as background:
+        measured = background.submit(exact.find_blockers, pid, duration, threshold_ms) if mode == "exact" else None
+        timeline = sampler.record_threads(pid, duration)
+        blocks = measured.result() if measured else blocker.find_blockers(timeline, threshold_ms)
+    return Capture(folded.from_timeline(timeline), blocks, sources.kinds(timeline))
 
 
 def record(
@@ -44,4 +47,7 @@ def record(
     """Record `pid`, save the result and return the new profile id."""
     name = processes.name_of(pid)  # before recording: the app may stop while we watch it
     found = capture(pid, duration, mode, threshold_ms)
-    return storage.save_profile(pid, duration, mode, found.folded, found.blockers, name=name, kinds=found.kinds)
+    saved_mode, detector = ("threads", "monitoring") if mode == "exact" else (mode, "samples")
+    return storage.save_profile(
+        pid, duration, saved_mode, found.folded, found.blockers, name=name, kinds=found.kinds, detector=detector
+    )

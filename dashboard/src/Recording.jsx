@@ -30,7 +30,7 @@ export default function Recording({ recording, recordings, onDelete }) {
         <div>
           <h1>{title(recording)}</h1>
           <p className="muted">
-            {recording.name && `PID ${recording.pid}. `}{recording.mode === 'async' ? 'Async' : 'Threads'} view, {recording.duration} s, {when(recording, 'long')}. {plural(recording.tree.value, 'sample')} from {plural(recording.tree.children.length, 'thread')}.
+            {recording.name && `PID ${recording.pid}. `}{recording.mode === 'async' ? 'Async' : 'Threads'} view{recording.detector === 'monitoring' && ' with exact block times'}, {recording.duration} s, {when(recording, 'long')}. {plural(recording.tree.value, 'sample')} from {plural(recording.tree.children.length, 'thread')}.
           </p>
         </div>
         <div className="head-actions">

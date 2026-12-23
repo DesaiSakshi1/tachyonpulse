@@ -1,6 +1,7 @@
 """API and storage together: the server reads what storage saved."""
 
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
 import pytest
@@ -99,3 +100,13 @@ def test_database_from_an_older_version_is_upgraded_without_losing_recordings(tm
     new = storage.save_profile(7, 5, "threads", "a 1", name="shop.py", kinds={"a": "own"})
     assert [row["name"] for row in storage.list_profiles()] == ["shop.py", ""]
     assert storage.get_profile(new)["kinds"] == {"a": "own"}
+
+
+def test_two_requests_can_upgrade_an_old_database_at_the_same_time(tmp_path, monkeypatch):
+    for number in range(10):  # a race: one try alone could pass by luck
+        path = tmp_path / f"old{number}.db"
+        with closing(sqlite3.connect(path)) as db, db:
+            db.executescript(storage.SCHEMA)
+        monkeypatch.setenv("TACHYONPULSE_DB", str(path))
+        with ThreadPoolExecutor(8) as pool:
+            assert list(pool.map(lambda _: storage.list_profiles(), range(8))) == [[]] * 8

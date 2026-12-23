@@ -86,6 +86,7 @@ main { min-width: 0; overflow-y: auto; padding: 20px 24px 40px; scrollbar-gutter
 .pid-field input { width: 92px; }
 .record-bar .primary { min-width: 84px; font-variant-numeric: tabular-nums; }
 .field-problem { margin-top: 6px; font-size: 13px; color: var(--high); }
+.mode-note { margin-top: 6px; font-size: 13px; color: var(--muted); }
 .progress { position: absolute; inset: auto 0 -1px 0; height: 2px; background: var(--accent-soft); }
 .progress span { display: block; height: 100%; background: var(--accent); transform-origin: left; }
 
@@ -320,8 +321,10 @@ button.primary { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 40%, tran
 @media (max-width: 1400px) {
   .apps :is(th, td):nth-child(4) { display: none; }
 }
-@media (max-width: 1180px) {
+@media (max-width: 1260px) {
   .home { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1180px) {
   .workspace, .workspace.compare { grid-template-columns: minmax(0, 1fr); }
   .side { border-left: 0; border-top: 1px solid var(--line); }
 }

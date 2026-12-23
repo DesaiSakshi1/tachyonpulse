@@ -81,7 +81,7 @@ export default function App() {
   function watch(request) {
     setTarget(request)
     setProblem(null)
-    location.hash = `#/live/${request.pid}/${request.mode}`
+    location.hash = `#/live/${request.pid}/${request.mode === 'async' ? 'async' : 'threads'}` // the live view does not enter the app
   }
 
   async function remove(what, id) {

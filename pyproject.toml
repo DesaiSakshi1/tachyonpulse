@@ -31,5 +31,9 @@ target-version = "py314"
 # E/W: PEP 8 layout, F: errors like unused imports, N: PEP 8 names, I: import order, B: common bugs, UP: modern syntax
 select = ["E", "W", "F", "N", "I", "B", "UP"]
 
+[tool.coverage.run]
+# test_exact.py tests the probe, but coverage cannot see it: Python does not trace sys.monitoring callbacks
+omit = ["tachyonpulse/probe.py"]
+
 [tool.coverage.report]
 fail_under = 90  # quality gate: CI fails if tests cover less than 90% of the package

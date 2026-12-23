@@ -71,6 +71,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=blocker.DEFAULT_THRESHOLD_MS,
         help="report event-loop blocks longer than this (ms)",
     )
+    rec.add_argument(
+        "--exact",
+        action="store_true",
+        help="measure blockers inside the app with sys.monitoring (runs a small probe in it)",
+    )
     for command in (attach, rec):
         command.add_argument("pid", type=int, help="process ID of the target Python app")
         command.add_argument(
@@ -157,11 +162,15 @@ def main(argv: list[str] | None = None) -> int:
             pass  # Ctrl+C is how a watch ends
         return 0
 
+    if args.command == "record" and args.exact and args.async_aware:
+        parser.error("choose --exact or --async-aware, not both")
+
     if args.command == "attach":
         return subprocess.run(build_attach_command(args.pid, args.duration, args.output, args.async_aware)).returncode
 
     try:
-        profile_id = record(args.pid, args.duration, "async" if args.async_aware else "threads", args.threshold)
+        mode = "async" if args.async_aware else "exact" if args.exact else "threads"
+        profile_id = record(args.pid, args.duration, mode, args.threshold)
     except SamplerError as error:
         print(f"Could not record PID {args.pid}: {error}", file=sys.stderr)
         return 1

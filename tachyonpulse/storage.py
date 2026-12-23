@@ -42,7 +42,11 @@ CREATE TABLE IF NOT EXISTS snapshots (
 
 
 # Columns added after the first release. Databases made before that get them on the next connect.
-NEW_PROFILE_COLUMNS = {"name": "TEXT NOT NULL DEFAULT ''", "kinds": "TEXT NOT NULL DEFAULT '{}'"}
+NEW_PROFILE_COLUMNS = {
+    "name": "TEXT NOT NULL DEFAULT ''",
+    "kinds": "TEXT NOT NULL DEFAULT '{}'",
+    "detector": "TEXT NOT NULL DEFAULT 'samples'",
+}
 
 
 def connect() -> sqlite3.Connection:
@@ -51,11 +55,17 @@ def connect() -> sqlite3.Connection:
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")  # SQLite ignores REFERENCES unless this is on, per connection
     db.executescript(SCHEMA)
-    existing = {row["name"] for row in db.execute("PRAGMA table_info(profiles)")}
-    for column, definition in NEW_PROFILE_COLUMNS.items():
-        if column not in existing:
-            db.execute(f"ALTER TABLE profiles ADD COLUMN {column} {definition}")
+    if _missing_columns(db):
+        with db:
+            db.execute("BEGIN IMMEDIATE")  # one upgrade at a time: a second request waits here, then finds it done
+            for column in _missing_columns(db):
+                db.execute(f"ALTER TABLE profiles ADD COLUMN {column} {NEW_PROFILE_COLUMNS[column]}")
     return db
+
+
+def _missing_columns(db: sqlite3.Connection) -> list[str]:
+    existing = {row["name"] for row in db.execute("PRAGMA table_info(profiles)")}
+    return [column for column in NEW_PROFILE_COLUMNS if column not in existing]
 
 
 def _now() -> str:
@@ -70,11 +80,13 @@ def save_profile(
     blockers: Iterable[dict] = (),
     name: str = "",
     kinds: dict[str, str] | None = None,
+    detector: str = "samples",
 ) -> int:
     """Save one profile with its blockers in a single transaction. Returns the new profile id."""
     with closing(connect()) as db, db:  # `db` as context manager = commit, or roll back on error
         profile_id = db.execute(
-            "INSERT INTO profiles (created_at, pid, duration, mode, folded, name, kinds) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO profiles (created_at, pid, duration, mode, folded, name, kinds, detector)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 _now(),
                 pid,
@@ -83,6 +95,7 @@ def save_profile(
                 folded,
                 name,
                 json.dumps(kinds or {}),
+                detector,
             ),
         ).lastrowid
         db.executemany(
