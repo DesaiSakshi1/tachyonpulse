@@ -53,13 +53,13 @@ Each requirement from the official project document, where it lives in the code,
 | R3 | Async-aware await chains | `sampler.record_async` | Async view in the dashboard | Done |
 | R4 | Flamegraph dashboard (React + d3-flame-graph) | `dashboard/` | `lib.test.js`, browser check | Done |
 | R5 | Event-loop blocker detector, configurable threshold | `blocker.py` | `test_blocker.py`, live test finds the 50 ms sleep | Done (samples) |
-| R5b | Blocker detector with `sys.monitoring` | planned: inject with `sys.remote_exec` (PEP 768) | to do | To do |
+| R5b | Blocker detector with `sys.monitoring` | `exact.py`, `probe.py` (placed with `sys.remote_exec`, PEP 768) | `test_exact.py` (one test on a real process), browser check | Done |
 | R6 | Mid review: find a hidden 50 ms `time.sleep()` | `blocker.py` | `test_live_attach.py`, BENCHMARKS.md | Passed |
 | R7 | Mid review: throughput drop under 2% | `benchmarks/overhead.py` | BENCHMARKS.md | Not proven yet |
 | R8 | Differential flamegraph (before vs after) | `diff.py`, `Compare.jsx` | `test_diff.py`, browser check | Done |
 | R9 | Live streaming over WebSockets, update every 2 s | `live.py`, `server.py /api/live`, `Live.jsx` | `test_live.py` (7 tests, one on a real process), browser check | Done |
-| R10 | Hung-process snapshot when the health check times out | planned: `profiling.sampling dump` | to do | To do |
-| R11 | Search, blocker alerts, HTML report export | search and alerts: `Workspace.jsx`, `Live.jsx`; HTML export planned | `profile.test.js`, browser check | Partly done |
+| R10 | Hung-process snapshot when the health check times out | `hung.py` (`profiling.sampling dump`), `Health.jsx` | `test_hung.py` (one test on a real process), browser check | Done |
+| R11 | Search, blocker alerts, HTML report export | `Workspace.jsx`, `Live.jsx`, `report.py` | `profile.test.js`, `test_report.py`, browser check | Done |
 | R12 | Database integration | `storage.py` (SQLite, foreign keys, index) | `test_server.py` | Done |
 | R13 | Deployment and working demo | planned: Docker Compose | to do | To do |
 
@@ -79,8 +79,9 @@ Each requirement from the official project document, where it lives in the code,
 | 19 Dec | One-page website |
 | 20 Dec | Process documents, field checks in the dashboard, coverage gate in CI |
 | 20 Dec | Live streaming over WebSockets (server, dashboard, tests) |
-| 21 to 23 Dec | Pause and zoom in the live view, blocker alerts while live, docs |
+| 22 Dec | App picker and the new dashboard |
+| 23 Dec | HTML report, hung-app snapshots, `sys.monitoring` detector, website pictures |
 | 24 to 26 Dec | Overhead benchmark rerun, mid review demo practice |
-| 27 to 31 Dec | `sys.monitoring` blocker check, hung-process snapshots |
-| 1 to 6 Jan | Search, blocker alerts, HTML report, Docker Compose |
+| 27 to 31 Dec | Docker Compose, trying the tool on other real apps |
+| 1 to 6 Jan | Fixes from the mid review, more tests |
 | 7 to 10 Jan | Final report, slides, demo video |

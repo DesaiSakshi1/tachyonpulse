@@ -32,9 +32,10 @@ new Tachyon sampling profiler (`profiling.sampling`, PEP 799).
 | 4 | Hung-process snapshots | Search, blocker alerts, HTML reports |
 
 ## Status
-Weeks 1 and 2 of the plan are built: sampler, async view, blocker detection, SQLite storage, REST API and flamegraph
-dashboard. From week 3, comparing two recordings is built (CLI, API and dashboard). The 50 ms detection check passes. The "below 2% overhead" goal is **not proven yet**, see
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md). Live streaming and week 4 are still to do.
+All features of the four-week plan are built: sampler, async view, blocker detection (from samples, or exact with
+`sys.monitoring`), comparing recordings, live streaming, hung-app snapshots, search, blocker alerts and HTML reports.
+The 50 ms detection check passes. The "below 2% overhead" goal is **not proven yet**, see
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md). Docker Compose is still to do.
 
 ![A recording: the finding, the timeline of event-loop blocks, the flamegraph and the blocking lines](docs/images/blockers.jpg)
 ![Async view with the full await chain](docs/images/async-flamegraph.jpg)
@@ -66,6 +67,7 @@ python -m target_app.app            # terminal 1: demo app with deliberate bugs,
 python -m tachyonpulse serve        # terminal 2: open http://localhost:8000 and enter the PID
 ```
 Call `http://127.0.0.1:8001/blocking` a few times while recording, so there is something to find.
+`/hang` freezes the demo app for 15 seconds, to try the health watch.
 
 Without the dashboard:
 ```powershell
@@ -74,6 +76,10 @@ python -m tachyonpulse record <PID> --async-aware  # show await chains
 python -m tachyonpulse top <PROFILE_ID>            # busiest functions
 python -m tachyonpulse blockers <PROFILE_ID>       # event-loop blockers
 python -m tachyonpulse diff <OLD_ID> <NEW_ID>      # what changed between two recordings
+python -m tachyonpulse record <PID> --exact        # exact block times: runs a small probe inside the app
+python -m tachyonpulse report <PROFILE_ID> -o report.html  # one file to send to someone
+python -m tachyonpulse snapshot <PID>              # where is every thread and task right now
+python -m tachyonpulse watch <PID> --url http://127.0.0.1:8001/health  # snapshot when the app freezes
 # Live view: in the dashboard, pick an app and press Watch live (updates every 2 s)
 python -m tachyonpulse attach <PID> -o stacks.txt  # raw folded stacks in a file
 ```

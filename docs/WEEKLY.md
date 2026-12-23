@@ -26,7 +26,7 @@ The mid write-ups for the Infotact portal (Project progress, Write-ups). Each on
   `Handle._run()`.
 - A benchmark needs a control round, or noise looks like a result. The first overhead result was not clear.
 
-## Week 2: 17 to 23 Dec 2026 (so far)
+## Week 2: 17 to 23 Dec 2026
 
 **Built**
 - Dashboard redesign: recording countdown, saved profiles with search and delete, summary cards, a timeline of
@@ -36,15 +36,22 @@ The mid write-ups for the Infotact portal (Project progress, Write-ups). Each on
 - Database fixes: foreign keys switched on and an index on `blockers(profile_id)`.
 - Clean code pass: ruff (PEP 8 check and format), named constants instead of magic numbers, type hints on every
   function.
-- GitHub Actions CI: style check, 45 Python tests and the dashboard tests and build run on every push. First run
-  passed.
+- GitHub Actions CI: style check, all tests and the dashboard build run on every push.
+- Live view: a WebSocket sends a new flamegraph every 2 seconds, with pause and blocker alerts.
+- New dashboard: pick the app by name, 3D flamegraph, search, "Only my code", and the source line of every block.
+- HTML report: one recording as a single file to share.
+- Hung-app snapshots: when the health check gets no answer, the tool saves the line every thread and task is stuck on.
+- Exact blocker detector with `sys.monitoring`, placed into the running app with `sys.remote_exec`.
+- 111 Python tests and 16 dashboard tests.
 
 **Blockers and fixes**
 - In the compare view every bar was red, because thread ids change each time the app starts. Threads are now
   matched by the first function they run, with a test.
+- Two requests could upgrade an old database at the same moment and one failed. The upgrade now takes a lock.
 
 **Learned**
 - SQLite ignores `REFERENCES` unless `PRAGMA foreign_keys = ON` is set on each connection.
 - After a blocker is fixed, the event loop's waiting function grows, because thread mode counts waiting as time.
+- A frozen app cannot run any code, so its state must be read from outside.
 
-**Next:** live streaming over WebSockets, and a clean rerun of the overhead benchmark.
+**Next:** a clean rerun of the overhead benchmark (under 2% is not proven yet) and Docker Compose.

@@ -6,7 +6,7 @@
 
 **Project:** TachyonPulse, a zero-overhead profiler for live Python apps
 
-**Last updated:** 14 Dec 2026
+**Last updated:** 23 Dec 2026
 
 ## How to use this report
 
@@ -595,6 +595,40 @@ comes from four live copies of the drawing placed behind it.
 flat. People who turn off animations in Windows get no moving parts. The Functions table shows the same data without 3D.
 There is only a dark theme now, because a hologram is made of light.
 
+## 23 Dec 2026, the last three big features
+
+**1. HTML report.** Press **Download report** and one file is saved. Anyone can open it in a browser, without installing
+TachyonPulse. Every name from the app is escaped, so code text can never run as a script in the report.
+
+**2. Snapshot of a frozen app.** Imagine an app that stops answering completely.
+- The tool asks the app's health page "are you there?" every 2 seconds.
+- No answer in 2 seconds means it is frozen. The tool then saves the line where every thread and task is stuck.
+- One freeze gives one snapshot. When the app answers again, the page says so.
+- To test it, the demo app has `/hang`. It waits for a lock that nobody gives back, a common real bug.
+
+**3. Exact blocker detector.** The normal detector takes about 1000 pictures a second and estimates. The exact one
+measures with a stopwatch.
+- `sys.remote_exec` asks the running app to run my small file, the **probe**.
+- The probe uses `sys.monitoring`: Python tells it when a coroutine starts, pauses and ends.
+- The time between is how long it held the event loop. Over 20 ms is a block.
+- After the recording the probe removes itself.
+
+| | Samples (default) | Exact |
+|---|---|---|
+| Where it works | Outside the app | Inside the app |
+| The 50 ms sleep measured as | 33.9 to 63.3 ms | 50.1 to 51.1 ms |
+| Changes the app | No | A little, while recording |
+
+**Why keep both?** On a live app, not touching it is safest. Exact is for when I need the true number.
+
+**Mistakes I found and fixed.**
+- My `/hang` page did not hang at first: the lock was free, so the first call took it. Now it is already taken.
+- The exact detector first blamed the waiting coroutine too. Now only the one that really blocks is blamed.
+- In the browser one request failed with error 500. Two requests were adding the same database column at the same moment.
+  I wrote a test that failed, then fixed it with a lock (`BEGIN IMMEDIATE`).
+
+**How I tested it.** 111 Python tests and 16 dashboard tests, with real running apps, then every page in Chrome.
+
 # Part C: Viva questions and answers
 
 **1. What is TachyonPulse?**
@@ -704,7 +738,7 @@ key stops a blocker without a profile. Isolation: SQLite lets one writer at a ti
 Durability: after the commit the data is on disk and survives a restart.
 
 **34. Which CRUD operations does your API have?**
-Create: `POST /api/record`. Read: `GET /api/profiles`, `GET /api/profiles/{id}`, `GET /api/diff`.
+Create: `POST /api/profiles`. Read: `GET /api/profiles`, `GET /api/profiles/{id}`, `GET /api/diff`.
 Delete: `DELETE /api/profiles/{id}`. There is no Update, because a recording should never change after it is made.
 
 **35. What is PEP 8 and how do you follow it?**
@@ -781,6 +815,27 @@ keep working.
 The shapes and sizes are real data. The turning itself is for exploring and for the look, so the graph starts almost
 flat, and the same numbers are in a plain table.
 
+**54. How do you know an app is frozen and not only slow?**
+I set a limit. If its health page gives no answer within 2 seconds, I treat it as frozen. The user can change the limit.
+
+**55. Why not use `sys.remote_exec` for the frozen app too?**
+It asks the app's main thread to run code. A frozen main thread never does. So I read its memory from outside.
+
+**56. What is `sys.monitoring`?**
+A part of Python (PEP 669) that calls my function on events such as "function started". I can switch it off for functions I
+do not care about, so it costs little.
+
+**57. What is `sys.remote_exec`?**
+A Python feature (PEP 768) that makes another running Python process run a script file. It needs the same Python version
+and permission for that process.
+
+**58. If exact is better, why is it not the default?**
+It runs code inside the app. The sampling detector only looks from outside, so it is safer for a live app.
+
+**59. What is a race condition? Did you have one?**
+Two things happen at the same time and the result depends on the order. Two requests upgraded the database together and one
+failed. A lock makes the second one wait.
+
 # Current status
 
 | Part | Status |
@@ -794,5 +849,5 @@ flat, and the same numbers are in a plain table.
 | Week 3: compare two profiles | Done |
 | Week 3: live streaming | Done |
 | Professional dashboard: app list, search, only my code, source lines | Done |
-| Week 4: hung-process dumps, HTML report, sys.monitoring | To do |
+| Week 4: hung-app snapshots, HTML report, sys.monitoring | Done |
 | Final: Docker, report, slides, demo | To do |

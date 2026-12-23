@@ -98,5 +98,18 @@ No work on 15 to 17 Dec.
 - Late night: hologram look. `Hologram.jsx` (turn the flamegraph in 3D with CSS), target lock, dot timeline, live area
   graph, `Core.jsx` (last recording as rings). Dark theme only. 15 dashboard tests; checked in Chrome.
 
+## 22 Dec 2026
+- App picker and hologram dashboard committed. No commit on 21 Dec.
+
+## 23 Dec 2026
+- `report.py` (R11): one recording as a single HTML file. API, `report` command, Download report button. 9 tests.
+- `hung.py` (R10): health check every 2 s; when the app stops answering, one snapshot of every thread and task.
+  Commands `snapshot` and `watch`, WebSocket `/api/watch`, Health and Snapshot pages, `/hang` in the demo app.
+- `exact.py` and `probe.py` (R5b): exact block times with `sys.monitoring`, placed with `sys.remote_exec`.
+  On the demo app it measured the 50 ms sleep as 50.1 to 51.1 ms; samples gave 33.9 to 63.3 ms.
+- Found in the browser and fixed: two requests could upgrade an old database at the same time and one failed.
+- Website: new pictures and the dashboard's colours. 111 Python tests, 16 dashboard tests; CI fails under 90% coverage.
+- `probe.py` is left out of the coverage number: Python does not trace `sys.monitoring` callbacks.
+
 **Next**
-- Retake the website pictures: `site/` still shows the old dashboard.
+- Overhead benchmark, plugged in with other apps closed. Docker Compose.
