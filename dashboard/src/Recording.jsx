@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import DeleteButton from './DeleteButton.jsx'
 import { formatMs, groupBlockers, plural, title, when } from './lib.js'
 import { loopBusy } from './profile.js'
 import Timeline from './Timeline.jsx'
@@ -15,26 +16,6 @@ function Finding({ recording, rows }) {
     <p className="finding">
       <strong>The event loop was blocked for {formatMs(total)} of {recording.duration} s</strong>, {plural(recording.blockers.length, 'time')}, by {plural(rows.length, 'line')} of code.{working}
     </p>
-  )
-}
-
-function Delete({ name, onDelete }) {
-  const [asking, setAsking] = useState(false)
-  const [busy, setBusy] = useState(false)
-  if (!asking) return <button onClick={() => setAsking(true)}>Delete</button>
-
-  async function remove() {
-    setBusy(true)
-    await onDelete()
-    setBusy(false) // only matters when the delete failed and this page is still here
-    setAsking(false)
-  }
-  return (
-    <div className="ask" role="group" aria-label="Confirm delete">
-      <span>Delete this recording of {name} for good?</span>
-      <button className="danger" disabled={busy} onClick={remove}>Delete recording</button>
-      <button autoFocus disabled={busy} onClick={() => setAsking(false)}>Keep</button>
-    </div>
   )
 }
 
@@ -60,7 +41,7 @@ export default function Recording({ recording, recordings, onDelete }) {
             </select>
           )}
           <a className="button" href={`/api/profiles/${recording.id}/report`} download>Download report</a>
-          <Delete name={title(recording)} onDelete={() => onDelete(recording.id)} />
+          <DeleteButton what="recording" name={title(recording)} onDelete={() => onDelete(recording.id)} />
         </div>
       </header>
       <Finding recording={recording} rows={rows} />

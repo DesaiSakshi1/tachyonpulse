@@ -66,10 +66,10 @@ export function fieldProblem(name, value) {
   return ''
 }
 
-// The live stream lives on the same server as the page, over ws:// (or wss:// when the page is https).
-export function liveUrl(page, pid, mode) {
+// The streams live on the same server as the page, over ws:// (or wss:// when the page is https).
+export function socketUrl(page, path, options) {
   const scheme = page.protocol === 'https:' ? 'wss' : 'ws'
-  return `${scheme}://${page.host}/api/live?pid=${pid}&mode=${mode}`
+  return `${scheme}://${page.host}/api/${path}?${new URLSearchParams(options)}`
 }
 
 // What to call a recording. Recordings made before names were saved only have a PID.
@@ -86,11 +86,19 @@ export function parseRoute(hash) {
   if (view === 'recording' && valid(1)) return { view, id: ids[0] }
   if (view === 'compare' && valid(2)) return { view, before: ids[0], after: ids[1] }
   if (view === 'live' && valid(1)) return { view, pid: ids[0], mode: rest[1] === 'async' ? 'async' : 'threads' }
+  if ((view === 'health' || view === 'snapshot') && valid(1)) return { view, id: ids[0] }
   return { view: 'home' }
 }
 
 // The flame graph's name for the function that holds a blocking line.
 export const blockerName = (blocker) => `${baseName(blocker.file)}:${blocker.function}`
+
+// "thread 5108, main thread" or the name asyncio gave a task.
+export function stackTitle(stack) {
+  const task = stack.frames[0]?.file === '<task>' && stack.frames[0].function
+  if (task) return task
+  return stack.state.includes('main thread') ? `Main thread ${stack.thread}` : `Worker thread ${stack.thread}`
+}
 
 // Whose code a function is, as the server's `kinds` name it.
 export const KIND = { own: 'Your code', library: 'Library', python: 'Python' }

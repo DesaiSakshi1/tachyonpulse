@@ -41,6 +41,15 @@ def name_of(pid: int) -> str:
         return ""
 
 
+def _port(process: psutil.Process) -> int | None:
+    """The port the app listens on, or None. It is where a health check can reach it."""
+    try:
+        listening = [c.laddr.port for c in process.net_connections("tcp") if c.status == psutil.CONN_LISTEN]
+    except psutil.Error:
+        return None
+    return min(listening, default=None)
+
+
 def list_python() -> list[dict]:
     """Return the running Python programs, newest first, without TachyonPulse itself."""
     found = {}
@@ -53,7 +62,7 @@ def list_python() -> list[dict]:
         except psutil.NoSuchProcess:
             continue
         if info["cmdline"] and info["memory_info"]:
-            found[process.pid] = info
+            found[process.pid] = info | {"port": _port(process)}
     # On Windows a venv's python.exe only starts the real Python as a child with the same arguments.
     launchers = {
         info["ppid"]
@@ -65,6 +74,7 @@ def list_python() -> list[dict]:
             "pid": pid,
             "name": label(info["cmdline"]),
             "started_at": datetime.fromtimestamp(info["create_time"], UTC).isoformat(timespec="seconds"),
+            "port": info["port"],
             "memory_mb": round(info["memory_info"].rss / 1_000_000, 1),
         }
         for pid, info in sorted(found.items(), key=lambda item: -item[1]["create_time"])

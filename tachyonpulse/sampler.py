@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 SAMPLE_RATE_HZ = 1000  # one sample every millisecond
+DUMP_TRIES = 3  # the target keeps running while it is read, so one read can meet a half-changed stack
 
 
 class Frame(NamedTuple):
@@ -65,6 +66,18 @@ def _record(pid: int, duration: int, **options) -> str:
             details = (result.stderr or result.stdout).strip().splitlines()
             raise SamplerError(details[-1] if details else f"no samples recorded from PID {pid}")
         return output.read_text(encoding="utf-8")
+
+
+def dump(pid: int, async_aware: bool = False) -> str:
+    """Return the stacks of every thread (or of every asyncio task) at this moment, as Tachyon's text."""
+    which = ["--async-aware", "--async-mode", "all"] if async_aware else ["--all-threads"]
+    cmd = [sys.executable, "-m", "profiling.sampling", "dump", *which, str(pid)]
+    for _ in range(DUMP_TRIES):
+        result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if result.returncode == 0 and result.stdout.strip():
+            return result.stdout
+    details = result.stderr.strip().splitlines()
+    raise SamplerError(details[-1] if details else f"no stacks found in PID {pid}")
 
 
 def record_async(pid: int, duration: int) -> str:

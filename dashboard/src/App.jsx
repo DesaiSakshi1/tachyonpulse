@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Compare from './Compare.jsx'
+import Health from './Health.jsx'
 import Home from './Home.jsx'
 import { api, parseRoute } from './lib.js'
 import Live from './Live.jsx'
 import RecordBar from './RecordBar.jsx'
 import Recording from './Recording.jsx'
 import Recordings from './Recordings.jsx'
+import Snapshot from './Snapshot.jsx'
 import useProcesses from './useProcesses.js'
 import '@fontsource-variable/ibm-plex-sans/wght.css'
 import '@fontsource/chakra-petch/500.css'
@@ -44,6 +46,7 @@ export default function App() {
   const route = parseRoute(hash)
   const processes = useProcesses()
   const [recordings, setRecordings] = useState(null) // null = not loaded yet
+  const [snapshots, setSnapshots] = useState([])
   const [listError, setListError] = useState('')
   const [target, setTarget] = useState({ pid: '', mode: 'threads', duration: 5 })
   const [recording, setRecording] = useState(null) // the request while one is running
@@ -55,7 +58,9 @@ export default function App() {
     (error) => setListError(error.message),
   ), [])
 
-  useEffect(() => { loadList() }, [loadList])
+  const loadSnapshots = useCallback(() => api('/snapshots').then(setSnapshots, () => {}), []) // the recordings list already reports a lost server
+
+  useEffect(() => { loadList(); loadSnapshots() }, [loadList, loadSnapshots])
   useEffect(() => { main.current.scrollTop = 0; scrollTo(0, 0) }, [hash]) // on a phone the whole page scrolls
 
   async function record(request) {
@@ -79,13 +84,13 @@ export default function App() {
     location.hash = `#/live/${request.pid}/${request.mode}`
   }
 
-  async function remove(id) {
+  async function remove(what, id) {
     try {
-      await api(`/profiles/${id}`, { method: 'DELETE' })
-      await loadList()
+      await api(`/${what}s/${id}`, { method: 'DELETE' })
+      await (what === 'profile' ? loadList() : loadSnapshots())
       location.hash = '#/'
     } catch (error) {
-      setProblem({ heading: 'Could not delete the recording', text: error.message, hash: location.hash })
+      setProblem({ heading: `Could not delete the ${what === 'profile' ? 'recording' : 'snapshot'}`, text: error.message, hash: location.hash })
     }
   }
 
@@ -98,12 +103,14 @@ export default function App() {
         </a>
         <RecordBar processes={processes} target={target} onTarget={(change) => setTarget((old) => ({ ...old, ...change }))} recording={recording} onRecord={record} onLive={watch} />
       </header>
-      <Recordings recordings={recordings} currentId={route.id ?? route.after} error={listError} onRetry={loadList} />
+      <Recordings recordings={recordings} currentId={route.view === 'recording' ? route.id : route.after} error={listError} onRetry={loadList} />
       <main ref={main}>
         {problem?.hash === hash && <div className="error" role="alert"><strong>{problem.heading}</strong><p>{problem.text}</p>{problem.hint && <p>{problem.hint}</p>}<button onClick={() => setProblem(null)}>Dismiss</button></div>}
         {route.view !== 'home' && <a className="all-link" href="#/">All recordings</a>}
-        {route.view === 'home' && <Home latest={recordings?.find((r) => r.blockers > 0) ?? recordings?.find((r) => r.mode === 'threads')} processes={processes} busy={!!recording} target={target} onRecord={record} onLive={watch} />}
-        {route.view === 'recording' && <OpenRecording key={hash} id={route.id} recordings={recordings} onDelete={remove} />}
+        {route.view === 'home' && <Home latest={recordings?.find((r) => r.blockers > 0) ?? recordings?.find((r) => r.mode === 'threads')} snapshots={snapshots} processes={processes} busy={!!recording} target={target} onRecord={record} onLive={watch} />}
+        {route.view === 'recording' && <OpenRecording key={hash} id={route.id} recordings={recordings} onDelete={(id) => remove('profile', id)} />}
+        {route.view === 'health' && <Health key={hash} pid={route.id} app={processes?.find((p) => p.pid === route.id)} onSnapshot={loadSnapshots} />}
+        {route.view === 'snapshot' && <Snapshot key={hash} id={route.id} onDelete={(id) => remove('snapshot', id)} />}
         {route.view === 'compare' && <Compare key={hash} before={route.before} after={route.after} />}
         {route.view === 'live' && <Live key={hash} pid={route.pid} name={processes?.find((p) => p.pid === route.pid)?.name} mode={route.mode} />}
       </main>

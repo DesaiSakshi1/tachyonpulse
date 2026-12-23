@@ -1,4 +1,5 @@
 import Core from './Core.jsx'
+import { title, when } from './lib.js'
 
 function started(p) {
   const minutes = Math.floor((Date.now() - new Date(p.started_at)) / 60000)
@@ -8,7 +9,7 @@ function started(p) {
 }
 
 // The start page: pick one of the running apps. No PID hunting.
-export default function Home({ latest, processes, busy, target, onRecord, onLive }) {
+export default function Home({ latest, snapshots, processes, busy, target, onRecord, onLive }) {
   return (
     <div className="home">
       <div>
@@ -35,7 +36,8 @@ export default function Home({ latest, processes, busy, target, onRecord, onLive
                   <td className="muted">{started(p)}</td>
                   <td className="row-actions">
                     <button disabled={busy} aria-label={`Record ${p.name}, PID ${p.pid}`} onClick={() => onRecord({ ...target, pid: p.pid })}>Record {target.duration} s</button>
-                    <button disabled={busy} aria-label={`Watch ${p.name} live, PID ${p.pid}`} onClick={() => onLive({ ...target, pid: p.pid })}>Watch live</button>
+                    <button disabled={busy} aria-label={`Watch ${p.name} live, PID ${p.pid}`} onClick={() => onLive({ ...target, pid: p.pid })}>Live</button>
+                    <a className="button" aria-label={`Watch the health of ${p.name}, PID ${p.pid}`} href={`#/health/${p.pid}`}>Health</a>
                   </td>
                 </tr>
               ))}
@@ -44,6 +46,14 @@ export default function Home({ latest, processes, busy, target, onRecord, onLive
         </div>
       )}
       {processes?.length > 0 && <p className="muted note">Use your app while it records, so the slow part really happens.</p>}
+      {snapshots.length > 0 && (
+        <section className="snapshots">
+          <h2>Snapshots of frozen apps</h2>
+          <ul className="framed">
+            {snapshots.map((s) => <li key={s.id}><a href={`#/snapshot/${s.id}`}><span className="strong">{title(s)}</span><span className="muted">{when(s)}</span><span className="muted">{s.reason}</span></a></li>)}
+          </ul>
+        </section>
+      )}
       </div>
       {latest && <Core key={latest.id} latest={latest} />}
     </div>

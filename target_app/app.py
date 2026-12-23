@@ -16,6 +16,8 @@ from fastapi import FastAPI
 
 BIG_JSON = json.dumps([{"id": i, "name": f"user-{i}", "tags": ["a", "b", "c"]} for i in range(40_000)])
 leaked = []
+stock_lock = threading.Lock()
+stock_lock.acquire()  # as if a job took it and crashed before giving it back
 
 
 def background_worker():
@@ -82,6 +84,12 @@ async def leak():
     """Bug: every call keeps 1 MB forever."""
     leaked.append(bytearray(1_000_000))
     return {"leaked_mb": len(leaked)}
+
+
+@app.get("/hang")
+async def hang():
+    """Bug: waits for a lock that nobody gives back, so the whole app stops answering for 15 seconds."""
+    return {"got_lock": stock_lock.acquire(timeout=15)}
 
 
 if __name__ == "__main__":

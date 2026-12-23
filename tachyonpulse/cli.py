@@ -1,11 +1,12 @@
-"""Command-line interface: attach, record, top, blockers, report, diff, serve."""
+"""Command-line interface: attach, record, top, blockers, report, diff, snapshot, watch, serve."""
 
 import argparse
 import subprocess
 import sys
+import time
 from pathlib import Path
 
-from tachyonpulse import blocker, diff, folded, report, storage
+from tachyonpulse import blocker, diff, folded, hung, report, storage
 from tachyonpulse.recorder import DEFAULT_SECONDS, record
 from tachyonpulse.sampler import SamplerError, build_attach_command
 
@@ -34,6 +35,27 @@ def print_diff(before: dict, after: dict, limit: int) -> None:
     print(f"{'before %':>8} {'after %':>8} {'change':>7}  function")
     for row in rows[:limit]:
         print(f"{row['before_pct']:>8} {row['after_pct']:>8} {row['change_pct']:>+7.1f}  {row['function']}")
+
+
+def print_snapshot(snapshot_id: int) -> None:
+    stuck = hung.describe(storage.get_snapshot(snapshot_id))["stuck_at"]
+    where = (
+        f"{stuck['function']}() at {stuck['file']}:{stuck['line']}  {stuck['code']}" if stuck else "not in your code"
+    )
+    print(f"Saved snapshot {snapshot_id}. Main thread: {where}")
+
+
+def watch_health(watch: hung.Watch) -> None:
+    """Check until Ctrl+C. Prints only changes, so a long night of healthy checks stays readable."""
+    last = None
+    while True:
+        check = watch.step()
+        if check["state"] != last:
+            last = check["state"]
+            print(f"{time.strftime('%H:%M:%S')}  {last}  {check['ms']} ms")
+        if check["snapshot"]:
+            print_snapshot(check["snapshot"])
+        time.sleep(hung.CHECK_EVERY_SECONDS)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -68,6 +90,15 @@ def build_parser() -> argparse.ArgumentParser:
     compare.add_argument("before", type=int, help="profile id of the old version")
     compare.add_argument("after", type=int, help="profile id of the new version")
     compare.add_argument("-n", "--limit", type=int, default=folded.TOP_LIMIT)
+
+    snapshot = sub.add_parser("snapshot", help="save what every thread and task of a PID is doing now")
+    watch = sub.add_parser("watch", help="check an app's health and save a snapshot each time it hangs")
+    for command in (snapshot, watch):
+        command.add_argument("pid", type=int, help="process ID of the target Python app")
+    watch.add_argument("--url", required=True, help="page to ask for, like http://127.0.0.1:8001/health")
+    watch.add_argument(
+        "--timeout", type=float, default=hung.DEFAULT_TIMEOUT_SECONDS, help="seconds without an answer that mean hung"
+    )
 
     serve = sub.add_parser("serve", help="start the API and dashboard")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -110,8 +141,21 @@ def main(argv: list[str] | None = None) -> int:
 
     if sys.version_info < (3, 15):
         parser.error("Tachyon needs Python 3.15+ (and the target must run the same version)")
-    if args.pid <= 0 or args.duration <= 0:
+    if args.pid <= 0 or getattr(args, "duration", 1) <= 0:
         parser.error("pid and duration must be positive")
+
+    if args.command in ("snapshot", "watch"):
+        try:
+            if args.command == "snapshot":
+                print_snapshot(hung.take(args.pid, "Taken by hand"))
+            else:
+                watch_health(hung.Watch(args.pid, args.url, args.timeout))
+        except (ValueError, SamplerError) as error:
+            print(error, file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:
+            pass  # Ctrl+C is how a watch ends
+        return 0
 
     if args.command == "attach":
         return subprocess.run(build_attach_command(args.pid, args.duration, args.output, args.async_aware)).returncode

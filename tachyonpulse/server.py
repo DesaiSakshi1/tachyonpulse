@@ -2,16 +2,16 @@
 
 import asyncio
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect, status
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from tachyonpulse import blocker, diff, folded, live, processes, recorder, report, sources, storage
+from tachyonpulse import blocker, diff, folded, hung, live, processes, recorder, report, sources, storage
 from tachyonpulse.sampler import SamplerError
 
 app = FastAPI(title="TachyonPulse")
@@ -124,6 +124,65 @@ async def live_stream(socket: WebSocket, pid: int, mode: str = "threads") -> Non
         await socket.close()
     except WebSocketDisconnect:
         pass  # the browser closed the live view
+
+
+class SnapshotRequest(BaseModel):
+    pid: int = Field(gt=0)
+
+
+@app.post("/api/snapshots", status_code=201)
+def create_snapshot(request: SnapshotRequest) -> dict:
+    """Save what every thread and task of a process is doing right now."""
+    try:
+        return {"id": hung.take(request.pid, "Taken by hand")}
+    except SamplerError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@app.get("/api/snapshots")
+def list_snapshots() -> list[dict]:
+    return storage.list_snapshots()
+
+
+@app.get("/api/snapshots/{snapshot_id}")
+def get_snapshot(snapshot_id: int) -> dict:
+    snapshot = storage.get_snapshot(snapshot_id)
+    if snapshot is None:
+        raise HTTPException(404, "Snapshot not found")
+    return hung.describe(snapshot)
+
+
+@app.delete("/api/snapshots/{snapshot_id}", status_code=204)
+def delete_snapshot(snapshot_id: int) -> None:
+    if not storage.delete_snapshot(snapshot_id):
+        raise HTTPException(404, "Snapshot not found")
+
+
+@app.websocket("/api/watch")
+async def watch_health(
+    socket: WebSocket,
+    pid: int,
+    url: str,
+    timeout: Annotated[float, Query(ge=0.5, le=30)] = hung.DEFAULT_TIMEOUT_SECONDS,
+) -> None:
+    """Send every health check. When the app hangs, the message also holds the snapshot taken at that moment."""
+    if not _from_this_computer(socket) or pid <= 0:
+        await socket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+    await socket.accept()
+    try:
+        watch = hung.Watch(pid, url, timeout)
+        while True:
+            check = await asyncio.to_thread(watch.step)
+            if check["snapshot"]:
+                check["snapshot"] = hung.describe(storage.get_snapshot(check["snapshot"]))
+            await socket.send_json(check)
+            await asyncio.sleep(hung.CHECK_EVERY_SECONDS)
+    except (ValueError, SamplerError) as error:
+        await socket.send_json({"error": str(error)})
+        await socket.close()
+    except WebSocketDisconnect:
+        pass  # the browser closed the page
 
 
 DASHBOARD = Path(__file__).resolve().parent.parent / "dashboard" / "dist"

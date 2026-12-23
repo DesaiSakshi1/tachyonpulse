@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { baseName, changeTone, fieldProblem, liveUrl, parseRoute, title, formatChange, formatMs, groupBlockers, severity } from './lib.js'
+import { baseName, changeTone, fieldProblem, socketUrl, parseRoute, title, formatChange, formatMs, groupBlockers, severity, stackTitle } from './lib.js'
 
 test('severity changes exactly at 40 and 100 ms', () => {
   assert.deepEqual([39.9, 40, 99.9, 100].map(severity), ['low', 'medium', 'medium', 'high'])
@@ -33,8 +33,8 @@ test('PID and seconds give a clear message, or nothing when valid', () => {
 })
 
 test('the live stream uses the same server as the page, secure when the page is', () => {
-  assert.equal(liveUrl({ protocol: 'http:', host: '127.0.0.1:8000' }, 42, 'threads'), 'ws://127.0.0.1:8000/api/live?pid=42&mode=threads')
-  assert.equal(liveUrl({ protocol: 'https:', host: 'example.test' }, 7, 'async'), 'wss://example.test/api/live?pid=7&mode=async')
+  assert.equal(socketUrl({ protocol: 'http:', host: '127.0.0.1:8000' }, 'live', { pid: 42, mode: 'threads' }), 'ws://127.0.0.1:8000/api/live?pid=42&mode=threads')
+  assert.equal(socketUrl({ protocol: 'https:', host: 'example.test' }, 'watch', { pid: 7, url: 'http://127.0.0.1:1/a?b=c&d=e' }), 'wss://example.test/api/watch?pid=7&url=http%3A%2F%2F127.0.0.1%3A1%2Fa%3Fb%3Dc%26d%3De')
 })
 
 test('the address opens the right page, and a broken one opens the start page', () => {
@@ -47,4 +47,12 @@ test('the address opens the right page, and a broken one opens the start page', 
 test('a recording is named after its program', () => {
   assert.equal(title({ name: 'shop.py', pid: 1 }), 'shop.py')
   assert.equal(title({ name: '', pid: 8704 }), 'PID 8704')
+})
+
+test('a stack is named after its task or its thread', () => {
+  assert.equal(stackTitle({ thread: 5, state: 'main thread, idle', frames: [] }), 'Main thread 5')
+  assert.equal(stackTitle({ thread: 9, state: 'idle', frames: [{ file: 'a.py', function: 'run' }] }), 'Worker thread 9')
+  assert.equal(stackTitle({ thread: 5, state: 'task 28', frames: [{ file: '<task>', function: 'Task-7' }] }), 'Task-7')
+  assert.deepEqual(parseRoute('#/snapshot/4'), { view: 'snapshot', id: 4 })
+  assert.deepEqual(parseRoute('#/health/x'), { view: 'home' })
 })

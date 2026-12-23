@@ -1,4 +1,4 @@
-"""SQLite storage for recorded profiles and the event-loop blockers found in them."""
+"""SQLite storage for recorded profiles, the event-loop blockers found in them, and hung-process snapshots."""
 
 import json
 import os
@@ -29,6 +29,15 @@ CREATE TABLE IF NOT EXISTS blockers (
 );
 -- Every profile page looks up its blockers by profile_id. Without this index SQLite reads the whole table.
 CREATE INDEX IF NOT EXISTS blockers_by_profile ON blockers(profile_id);
+CREATE TABLE IF NOT EXISTS snapshots (
+    id INTEGER PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    pid INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    threads TEXT NOT NULL,
+    tasks TEXT NOT NULL
+);
 """
 
 
@@ -49,6 +58,10 @@ def connect() -> sqlite3.Connection:
     return db
 
 
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
 def save_profile(
     pid: int,
     duration: int,
@@ -63,7 +76,7 @@ def save_profile(
         profile_id = db.execute(
             "INSERT INTO profiles (created_at, pid, duration, mode, folded, name, kinds) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
-                datetime.now(UTC).isoformat(timespec="seconds"),
+                _now(),
                 pid,
                 duration,
                 mode,
@@ -105,3 +118,31 @@ def delete_profile(profile_id: int) -> bool:
     with closing(connect()) as db, db:
         db.execute("DELETE FROM blockers WHERE profile_id = ?", (profile_id,))
         return db.execute("DELETE FROM profiles WHERE id = ?", (profile_id,)).rowcount > 0
+
+
+def save_snapshot(pid: int, name: str, reason: str, threads: str, tasks: str) -> int:
+    """Save the two dumps of a hung process. Returns the new snapshot id."""
+    with closing(connect()) as db, db:
+        return db.execute(
+            "INSERT INTO snapshots (created_at, pid, name, reason, threads, tasks) VALUES (?, ?, ?, ?, ?, ?)",
+            (_now(), pid, name, reason, threads, tasks),
+        ).lastrowid
+
+
+def list_snapshots() -> list[dict]:
+    """Return every snapshot without its dumps, newest first."""
+    with closing(connect()) as db:
+        rows = db.execute("SELECT id, created_at, pid, name, reason FROM snapshots ORDER BY id DESC")
+        return [dict(row) for row in rows]
+
+
+def get_snapshot(snapshot_id: int) -> dict | None:
+    with closing(connect()) as db:
+        row = db.execute("SELECT * FROM snapshots WHERE id = ?", (snapshot_id,)).fetchone()
+        return dict(row) if row else None
+
+
+def delete_snapshot(snapshot_id: int) -> bool:
+    """Delete one snapshot. Returns False if it does not exist."""
+    with closing(connect()) as db, db:
+        return db.execute("DELETE FROM snapshots WHERE id = ?", (snapshot_id,)).rowcount > 0

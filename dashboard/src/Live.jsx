@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { formatMs, groupBlockers, liveUrl, severity } from './lib.js'
+import { formatMs, groupBlockers, severity, socketUrl } from './lib.js'
 import { loopBusy } from './profile.js'
 import Workspace from './Workspace.jsx'
 
@@ -13,7 +13,7 @@ export default function Live({ pid, name, mode }) {
   const [block, setBlock] = useState(null)
 
   useEffect(() => {
-    const socket = new WebSocket(liveUrl(location, pid, mode))
+    const socket = new WebSocket(socketUrl(location, 'live', { pid, mode }))
     socket.onmessage = (event) => {
       const message = JSON.parse(event.data)
       if (message.error) {
