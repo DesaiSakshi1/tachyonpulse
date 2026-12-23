@@ -6,11 +6,12 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from tachyonpulse import blocker, diff, folded, live, processes, recorder, sources, storage
+from tachyonpulse import blocker, diff, folded, live, processes, recorder, report, sources, storage
 from tachyonpulse.sampler import SamplerError
 
 app = FastAPI(title="TachyonPulse")
@@ -55,6 +56,16 @@ def get_profile(profile_id: int) -> dict:
     stacks = folded.parse(profile.pop("folded"))
     source = {f"{b['file']}:{b['line']}": sources.around(b) for b in profile["blockers"]}
     return {**profile, "source": source, "top": folded.top_functions(stacks), "tree": folded.to_tree(stacks)}
+
+
+@app.get("/api/profiles/{profile_id}/report")
+def download_report(profile_id: int) -> HTMLResponse:
+    """The recording as one HTML file, to send to someone who does not have TachyonPulse."""
+    profile = storage.get_profile(profile_id)
+    if profile is None:
+        raise HTTPException(404, "Profile not found")
+    name = f"tachyonpulse-recording-{profile_id}.html"
+    return HTMLResponse(report.build(profile), headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.delete("/api/profiles/{profile_id}", status_code=204)

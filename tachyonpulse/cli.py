@@ -1,10 +1,11 @@
-"""Command-line interface: attach, record, top, blockers, diff, serve."""
+"""Command-line interface: attach, record, top, blockers, report, diff, serve."""
 
 import argparse
 import subprocess
 import sys
+from pathlib import Path
 
-from tachyonpulse import blocker, diff, folded, storage
+from tachyonpulse import blocker, diff, folded, report, storage
 from tachyonpulse.recorder import DEFAULT_SECONDS, record
 from tachyonpulse.sampler import SamplerError, build_attach_command
 
@@ -58,7 +59,9 @@ def build_parser() -> argparse.ArgumentParser:
     top = sub.add_parser("top", help="show the busiest functions of a saved profile")
     top.add_argument("-n", "--limit", type=int, default=folded.TOP_LIMIT)
     blockers = sub.add_parser("blockers", help="show the event-loop blockers of a saved profile")
-    for command in (top, blockers):
+    export = sub.add_parser("report", help="write a saved profile to one HTML file")
+    export.add_argument("-o", "--output", help="file name (default report-<id>.html)")
+    for command in (top, blockers, export):
         command.add_argument("id", type=int, help="profile id printed by `record`")
 
     compare = sub.add_parser("diff", help="compare two saved profiles, biggest increase first")
@@ -91,12 +94,16 @@ def main(argv: list[str] | None = None) -> int:
         print_diff(before, after, args.limit)
         return 0
 
-    if args.command in ("top", "blockers"):
+    if args.command in ("top", "blockers", "report"):
         profile = storage.get_profile(args.id)
         if profile is None:
             parser.error(f"no profile with id {args.id}")
         if args.command == "top":
             print_top(profile, args.limit)
+        elif args.command == "report":
+            output = Path(args.output or f"report-{args.id}.html")
+            output.write_text(report.build(profile), encoding="utf-8")
+            print(f"Wrote {output}")
         else:
             print_blockers(profile)
         return 0
