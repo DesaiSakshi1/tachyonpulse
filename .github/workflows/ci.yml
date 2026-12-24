@@ -39,3 +39,24 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  docker:
+    # Linux: proves that the two containers work together, with real recordings of the demo app.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - run: docker compose up -d --wait
+      - name: Dashboard answers and finds the app
+        run: |
+          curl -fsS --retry 10 --retry-connrefused --retry-all-errors http://localhost:8000/ | grep -q TachyonPulse
+          curl -fsS http://localhost:8000/api/processes | tee /dev/stderr | grep -q target_app.app:app
+      - name: Both detectors name the hidden sleep, and a snapshot works
+        run: |
+          (while curl -fsS http://localhost:8001/blocking > /dev/null; do sleep 0.1; done) &
+          docker compose exec -T profiler python -m tachyonpulse record 1 -d 3 | tee /dev/stderr | grep -F "time.sleep(0.05)"
+          docker compose exec -T profiler python -m tachyonpulse record 1 -d 3 --exact | tee /dev/stderr | grep -F "time.sleep(0.05)"
+          docker compose exec -T profiler python -m tachyonpulse snapshot 1
+      - if: failure()
+        run: docker compose logs

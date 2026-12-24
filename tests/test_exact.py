@@ -47,7 +47,7 @@ async def cancelled():
 
 async def many_lines():
     total = 0
-    for number in range(3_000_000):
+    for number in range(1_000_000):
         total += number
     return total
 

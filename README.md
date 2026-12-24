@@ -84,6 +84,12 @@ python -m tachyonpulse watch <PID> --url http://127.0.0.1:8001/health  # snapsho
 python -m tachyonpulse attach <PID> -o stacks.txt  # raw folded stacks in a file
 ```
 
+## Try it with Docker
+```powershell
+docker compose up --build           # then open http://localhost:8000
+```
+This starts the demo app and the profiler in two Linux containers. The demo app has PID 1.
+
 ## Tests and benchmark
 ```powershell
 python -m pytest

@@ -57,3 +57,8 @@ def test_top_prints_saved_profile(capsys):
     profile_id = storage.save_profile(42, 5, "threads", "tid:1;app.py:main:3;app.py:slow:9 10")
     assert cli.main(["top", str(profile_id)]) == 0
     assert "app.py:slow" in capsys.readouterr().out
+
+
+def test_serve_listens_only_on_this_computer_unless_told_otherwise():
+    assert cli.build_parser().parse_args(["serve"]).host == "127.0.0.1"
+    assert cli.build_parser().parse_args(["serve", "--host", "0.0.0.0"]).host == "0.0.0.0"

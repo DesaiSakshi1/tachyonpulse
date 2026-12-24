@@ -60,6 +60,9 @@ flowchart LR
 - **Health checks go only to this computer** (`http` on 127.0.0.1 or localhost), so the tool cannot be used to call
   other machines.
 - **Database upgrades take a lock** (`BEGIN IMMEDIATE`), so two requests cannot add the same column twice.
+- **Docker: two containers that share three things.** The profiler container shares the app's process list and network,
+  has the `SYS_PTRACE` permission, and shares `/tmp` for the exact detector's probe file. Both use one image, because
+  Tachyon needs the same Python on both sides. Ports are published on 127.0.0.1 only.
 - **The server only answers to this computer.** It can read other processes, so it listens on `127.0.0.1` and refuses
   other host names.
 
@@ -67,5 +70,6 @@ flowchart LR
 
 - Samples are 1 ms apart. Two blocks of the same coroutine with no sample between them are counted as one longer block.
 - The blocker detector looks for asyncio's `Handle._run`. Other event loops (uvloop, on Linux) are not supported.
+- The exact detector misses a block that is still running when the recording ends.
 - The exact detector sees `async def` code only, and cannot enter an app started with remote debugging switched off.
 - Times are wall-clock: a sleeping thread also gets a wide bar.

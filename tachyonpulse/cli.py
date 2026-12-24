@@ -106,6 +106,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     serve = sub.add_parser("serve", help="start the API and dashboard")
+    serve.add_argument("--host", default="127.0.0.1", help="address to listen on; change it only inside a container")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
     return parser
 
@@ -118,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "serve":
         import uvicorn  # imported here so the other commands start fast
 
-        uvicorn.run("tachyonpulse.server:app", host="127.0.0.1", port=args.port)
+        uvicorn.run("tachyonpulse.server:app", host=args.host, port=args.port)
         return 0
 
     if args.command == "diff":

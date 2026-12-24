@@ -1,0 +1,36 @@
+# docker compose up --build    then open http://localhost:8000
+# Both ports are published on 127.0.0.1 only: the profiler can read another program's memory, so it stays private.
+
+services:
+  target:
+    build: .
+    image: tachyonpulse
+    command: python -m uvicorn target_app.app:app --host 0.0.0.0 --port 8001
+    ports:
+      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8000:8000" # the profiler's page: it shares this container's network
+    volumes:
+      - probe:/tmp
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+
+  profiler:
+    image: tachyonpulse
+    depends_on:
+      target:
+        condition: service_healthy
+    pid: "service:target" # see the app's processes
+    network_mode: "service:target" # reach its health page as 127.0.0.1
+    cap_add: [SYS_PTRACE] # Linux allows reading another process only with this permission
+    environment:
+      TACHYONPULSE_DB: /data/tachyonpulse.db
+    volumes:
+      - data:/data
+      - probe:/tmp # the exact detector hands its probe file to the app here
+
+volumes:
+  data:
+  probe:

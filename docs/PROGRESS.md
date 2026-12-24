@@ -113,3 +113,12 @@ No work on 15 to 17 Dec.
 
 **Next**
 - Overhead benchmark, plugged in with other apps closed. Docker Compose.
+
+## 24 Dec 2026
+- Docker (R13): `Dockerfile`, `compose.yaml`, and a CI job that builds both containers on Linux, records the demo app
+  with both detectors and takes a snapshot. `serve --host` for use inside a container; the default stays 127.0.0.1.
+- Fixed a test that depended on the laptop's speed: on battery its loop was longer than the recording.
+- Overhead benchmark not run: the laptop was on battery.
+
+**Next**
+- Overhead benchmark, plugged in with other apps closed.
