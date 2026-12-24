@@ -61,7 +61,7 @@ Each requirement from the official project document, where it lives in the code,
 | R10 | Hung-process snapshot when the health check times out | `hung.py` (`profiling.sampling dump`), `Health.jsx` | `test_hung.py` (one test on a real process), browser check | Done |
 | R11 | Search, blocker alerts, HTML report export | `Workspace.jsx`, `Live.jsx`, `report.py` | `profile.test.js`, `test_report.py`, browser check | Done |
 | R12 | Database integration | `storage.py` (SQLite, foreign keys, index) | `test_server.py` | Done |
-| R13 | Deployment and working demo | planned: Docker Compose | to do | To do |
+| R13 | Deployment and working demo | `Dockerfile`, `compose.yaml` | CI job `docker`: builds both containers on Linux and records the demo app | Done |
 
 ## 4. Risks
 
@@ -82,6 +82,7 @@ Each requirement from the official project document, where it lives in the code,
 | 22 Dec | App picker and the new dashboard |
 | 23 Dec | HTML report, hung-app snapshots, `sys.monitoring` detector, website pictures |
 | 24 to 26 Dec | Overhead benchmark rerun, mid review demo practice |
-| 27 to 31 Dec | Docker Compose, trying the tool on other real apps |
+| 24 Dec | Docker Compose, tested on Linux in CI |
+| 27 to 31 Dec | Trying the tool on other real apps |
 | 1 to 6 Jan | Fixes from the mid review, more tests |
 | 7 to 10 Jan | Final report, slides, demo video |

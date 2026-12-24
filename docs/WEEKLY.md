@@ -55,3 +55,11 @@ The mid write-ups for the Infotact portal (Project progress, Write-ups). Each on
 - A frozen app cannot run any code, so its state must be read from outside.
 
 **Next:** a clean rerun of the overhead benchmark (under 2% is not proven yet) and Docker Compose.
+
+## Week 3: 24 to 30 Dec 2026 (so far)
+
+**Built**
+- Docker Compose: one command starts the demo app and the profiler in two Linux containers. CI builds them on every push,
+  records the demo app with both detectors and takes a snapshot.
+
+**Next:** the overhead benchmark on a plugged-in laptop.

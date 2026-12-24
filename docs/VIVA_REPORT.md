@@ -6,7 +6,7 @@
 
 **Project:** TachyonPulse, a zero-overhead profiler for live Python apps
 
-**Last updated:** 23 Dec 2026
+**Last updated:** 24 Dec 2026
 
 ## How to use this report
 
@@ -629,6 +629,34 @@ measures with a stopwatch.
 
 **How I tested it.** 111 Python tests and 16 dashboard tests, with real running apps, then every page in Chrome.
 
+## 24 Dec 2026, Docker
+
+**What it does.** One command, `docker compose up --build`, starts everything. Only Docker must be installed, not Python
+or Node.js.
+
+**Key words.**
+- **Image:** a packed box with the program and everything it needs.
+- **Container:** a running copy of an image, kept separate from the rest of the computer.
+- **Docker Compose:** a file that says which containers to start together.
+
+**The difficult part.** Containers are kept apart, but a profiler must look into another program. So I share only what is
+needed:
+
+| What is shared | Why |
+|---|---|
+| The app's process list | So the profiler can find the app by its PID |
+| The app's network | So the health check can reach the app |
+| The permission `SYS_PTRACE` | Linux needs it before one program may read another |
+| The `/tmp` folder | So the app can open the exact detector's probe file |
+
+**Safety.** The web page is open only on this computer (127.0.0.1), not to the whole network.
+
+**How I tested it.** GitHub builds both containers on Linux on every push. Then it records the demo app with both
+detectors, checks that the hidden 50 ms sleep is named, and takes a snapshot. This was also my first test on Linux.
+
+**A mistake I fixed.** One test passed yesterday and failed today with the laptop on battery, because its loop took longer
+than the recording. A good test must not depend on how fast the computer is.
+
 # Part C: Viva questions and answers
 
 **1. What is TachyonPulse?**
@@ -836,6 +864,15 @@ It runs code inside the app. The sampling detector only looks from outside, so i
 Two things happen at the same time and the result depends on the order. Two requests upgraded the database together and one
 failed. A lock makes the second one wait.
 
+**60. What is the difference between an image and a container?**
+An image is the packed program. A container is that image while it is running.
+
+**61. Why do both containers use the same image?**
+Tachyon needs exactly the same Python version in the profiler and in the app.
+
+**62. Why does the profiler need `SYS_PTRACE`?**
+Linux does not let one program read another one's memory. This permission allows it, only for the profiler container.
+
 # Current status
 
 | Part | Status |
@@ -850,4 +887,5 @@ failed. A lock makes the second one wait.
 | Week 3: live streaming | Done |
 | Professional dashboard: app list, search, only my code, source lines | Done |
 | Week 4: hung-app snapshots, HTML report, sys.monitoring | Done |
-| Final: Docker, report, slides, demo | To do |
+| Docker Compose | Done, tested on Linux by GitHub |
+| Final: report, slides, demo video | To do |

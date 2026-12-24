@@ -16,7 +16,7 @@ Before the call (5 minutes early):
 | 3:00 | The flamegraph, click a red bar, then untick Only my code | "Wider means more time. Red bars blocked the event loop. Framework code is hidden until I ask for it." |
 | 3:30 | Compare with an older recording | "Here I compare two recordings, for example before and after a code change. Shares, not seconds, so different lengths compare fairly." |
 | 4:10 | Terminal: `python -m pytest -q` | "111 tests, some of them on real processes." |
-| 4:40 | README status table | "All planned features are done. Still open: the under 2% overhead proof and Docker." |
+| 4:40 | README status table | "All planned features are done. Still open: the under 2% overhead proof." |
 
 Extra, if there is time: press Health next to the app, Start watching, then open http://127.0.0.1:8001/hang. The page shows the exact
 line the app is stuck on.

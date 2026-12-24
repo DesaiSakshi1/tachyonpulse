@@ -35,7 +35,7 @@ new Tachyon sampling profiler (`profiling.sampling`, PEP 799).
 All features of the four-week plan are built: sampler, async view, blocker detection (from samples, or exact with
 `sys.monitoring`), comparing recordings, live streaming, hung-app snapshots, search, blocker alerts and HTML reports.
 The 50 ms detection check passes. The "below 2% overhead" goal is **not proven yet**, see
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md). Docker Compose is still to do.
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ![A recording: the finding, the timeline of event-loop blocks, the flamegraph and the blocking lines](docs/images/blockers.jpg)
 ![Async view with the full await chain](docs/images/async-flamegraph.jpg)
