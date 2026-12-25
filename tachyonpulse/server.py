@@ -23,7 +23,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 class RecordRequest(BaseModel):
     pid: int = Field(gt=0)
     duration: int = Field(default=5, ge=1, le=60)
-    mode: Literal["threads", "exact", "async"] = "threads"
+    mode: Literal["threads", "light", "exact", "async"] = "threads"
     threshold_ms: float = Field(default=blocker.DEFAULT_THRESHOLD_MS, gt=0)
 
 
@@ -107,7 +107,7 @@ def _from_this_computer(socket: WebSocket) -> bool:
 @app.websocket("/api/live")
 async def live_stream(socket: WebSocket, pid: int, mode: str = "threads") -> None:
     """Send the newest window of samples every WINDOW_SECONDS until the browser leaves or the target stops."""
-    if not _from_this_computer(socket) or pid <= 0 or mode not in ("threads", "async"):
+    if not _from_this_computer(socket) or pid <= 0 or mode not in ("threads", "light", "async"):
         await socket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
     await socket.accept()

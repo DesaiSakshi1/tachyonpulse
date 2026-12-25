@@ -43,7 +43,7 @@ export default function Live({ pid, name, mode }) {
       <header className="page-head">
         <div>
           <h1>{name || `PID ${pid}`}</h1>
-          <p className="muted">{name && `PID ${pid}. `}{mode === 'async' ? 'Async' : 'Threads'} view, a new picture every 2 seconds.</p>
+          <p className="muted">{name && `PID ${pid}. `}{mode === 'async' ? 'Async' : 'Threads'} view{mode === 'light' && ', light'}, a new picture every 2 seconds.</p>
         </div>
         <div className="head-actions">
           {shown && !paused && !ended && <button onClick={() => setPaused(shown)}>Pause</button>}

@@ -25,6 +25,7 @@ def capture(
     """Sample `pid` and analyse the result without saving it.
 
     threads: every thread, plus event-loop blockers (needs timestamps)
+    light:   the same as threads with a tenth of the samples, for apps that serve real users
     exact:   the same as threads, but the blockers are measured inside the app with sys.monitoring
     async:   asyncio tasks with their full await chains, in a format without timestamps or folders
     Tachyon cannot do threads and async in one run.
@@ -33,7 +34,8 @@ def capture(
         return Capture(sampler.record_async(pid, duration), [], {})
     with ThreadPoolExecutor(max_workers=1) as background:
         measured = background.submit(exact.find_blockers, pid, duration, threshold_ms) if mode == "exact" else None
-        timeline = sampler.record_threads(pid, duration)
+        rate = sampler.LIGHT_RATE_HZ if mode == "light" else sampler.SAMPLE_RATE_HZ
+        timeline = sampler.record_threads(pid, duration, rate)
         blocks = measured.result() if measured else blocker.find_blockers(timeline, threshold_ms)
     return Capture(folded.from_timeline(timeline), blocks, sources.kinds(timeline))
 
@@ -47,7 +49,8 @@ def record(
     """Record `pid`, save the result and return the new profile id."""
     name = processes.name_of(pid)  # before recording: the app may stop while we watch it
     found = capture(pid, duration, mode, threshold_ms)
-    saved_mode, detector = ("threads", "monitoring") if mode == "exact" else (mode, "samples")
+    saved_mode = "async" if mode == "async" else "threads"
+    detector = {"exact": "monitoring", "light": "light"}.get(mode, "samples")
     return storage.save_profile(
         pid, duration, saved_mode, found.folded, found.blockers, name=name, kinds=found.kinds, detector=detector
     )

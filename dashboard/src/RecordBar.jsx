@@ -59,6 +59,7 @@ export default function RecordBar({ processes, target, onTarget, recording, onRe
           <span>View</span>
           <select value={target.mode} onChange={(e) => onTarget({ mode: e.target.value })}>
             <option value="threads">Threads, finds blockers</option>
+            <option value="light">Threads, light for live apps</option>
             <option value="exact">Threads, exact block times</option>
             <option value="async">Async, shows await chains</option>
           </select>
@@ -72,6 +73,7 @@ export default function RecordBar({ processes, target, onTarget, recording, onRe
         <button className="primary">{recording ? (left > 0 ? `Recording, ${left} s left` : 'Analysing…') : 'Record'}</button>
         <button type="button" onClick={() => start(onLive)}>Watch live</button>
       </fieldset>
+      {target.mode === 'light' && <p className="mode-note">Takes 100 samples a second instead of 1000, so the app slows down less. Blocks shorter than 40 ms can be missed.</p>}
       {target.mode === 'exact' && <p className="mode-note">Exact times come from a small probe that runs inside the app while it records, then removes itself. The other views only look from outside.</p>}
       {problem && <p id="pid-problem" className="field-problem" role="alert">{manual ? problem : 'Choose an app to record first.'}</p>}
       {recording && (

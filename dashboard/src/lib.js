@@ -85,7 +85,7 @@ export function parseRoute(hash) {
   const valid = (count) => ids.length >= count && ids.slice(0, count).every((id) => Number.isInteger(id) && id > 0)
   if (view === 'recording' && valid(1)) return { view, id: ids[0] }
   if (view === 'compare' && valid(2)) return { view, before: ids[0], after: ids[1] }
-  if (view === 'live' && valid(1)) return { view, pid: ids[0], mode: rest[1] === 'async' ? 'async' : 'threads' }
+  if (view === 'live' && valid(1)) return { view, pid: ids[0], mode: ['async', 'light'].includes(rest[1]) ? rest[1] : 'threads' }
   if ((view === 'health' || view === 'snapshot') && valid(1)) return { view, id: ids[0] }
   return { view: 'home' }
 }

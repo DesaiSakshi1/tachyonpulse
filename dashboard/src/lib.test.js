@@ -41,6 +41,8 @@ test('the address opens the right page, and a broken one opens the start page', 
   assert.deepEqual(parseRoute('#/recording/3'), { view: 'recording', id: 3 })
   assert.deepEqual(parseRoute('#/compare/1/3'), { view: 'compare', before: 1, after: 3 })
   assert.deepEqual(parseRoute('#/live/42/async'), { view: 'live', pid: 42, mode: 'async' })
+  assert.equal(parseRoute('#/live/42/light').mode, 'light')
+  assert.equal(parseRoute('#/live/42/other').mode, 'threads')
   for (const bad of ['', '#/recording/x', '#/compare/1', '#/live/-2', '#/nothing']) assert.deepEqual(parseRoute(bad), { view: 'home' })
 })
 

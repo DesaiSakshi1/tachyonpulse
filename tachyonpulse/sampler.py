@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 SAMPLE_RATE_HZ = 1000  # one sample every millisecond
+LIGHT_RATE_HZ = 100  # costs the app less, but blocks under 40 ms can be missed (docs/BENCHMARKS.md)
 DUMP_TRIES = 3  # the target keeps running while it is read, so one read can meet a half-changed stack
 
 
@@ -85,9 +86,9 @@ def record_async(pid: int, duration: int) -> str:
     return _record(pid, duration, async_aware=True)
 
 
-def record_threads(pid: int, duration: int) -> Timeline:
+def record_threads(pid: int, duration: int, rate: int = SAMPLE_RATE_HZ) -> Timeline:
     """Record every thread with timestamps. Returns a timeline (see read_timeline)."""
-    return read_timeline(json.loads(_record(pid, duration, all_threads=True, fmt="gecko")))
+    return read_timeline(json.loads(_record(pid, duration, all_threads=True, fmt="gecko", rate=rate)))
 
 
 def read_timeline(gecko: dict) -> Timeline:
