@@ -1,0 +1,32 @@
+# The overhead benchmark on GitHub's machines: mains power, nothing else open, and anyone can read the result.
+name: Overhead benchmark
+
+on:
+  push:
+    branches: [main]
+    paths: ["benchmarks/**", ".github/workflows/benchmark.yml"]
+  workflow_dispatch:
+
+jobs:
+  overhead:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+      - run: python -m pip install -e .
+      - name: Allow reading another process of the same user
+        if: runner.os == 'Linux'
+        run: sudo sysctl kernel.yama.ptrace_scope=0
+      - name: Benchmark
+        shell: bash
+        run: |
+          python -u -m benchmarks.overhead 30 | tee result.txt
+          { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          while read -r line; do echo "::notice title=${{ matrix.os }}::$line"; done < <(tail -5 result.txt)

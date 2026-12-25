@@ -1,6 +1,6 @@
 """Overhead benchmark: requests per second with and without TachyonPulse attached.
 
-Run:  python -m benchmarks.overhead        (plug the laptop in and close other programs)
+Run:  python -m benchmarks.overhead [blocks]   (plug the laptop in and close other programs)
 
 It starts the target app, keeps it fully busy with /health requests (the
 cheapest endpoint, so any slowdown is easy to see) and measures in blocks.
@@ -23,7 +23,7 @@ from pathlib import Path
 
 from tachyonpulse.sampler import build_attach_command
 
-BLOCKS = 12
+BLOCKS = 12  # more blocks give a smaller error
 RATES = (1000, 200)  # 1000 is the default of `tachyonpulse record`
 SECONDS = 5
 WARMUP = 1.5  # time for Tachyon to attach before we start counting
@@ -73,7 +73,7 @@ def measure(pid, rate, folder):
     return result
 
 
-def main():
+def main(blocks):
     target = subprocess.Popen([sys.executable, "-m", "target_app.app"], stdout=subprocess.PIPE, text=True)
     try:
         pid = int(target.stdout.readline().split(":")[1])
@@ -82,7 +82,7 @@ def main():
         drops, load_cpu = {name: [] for name in rounds if name != "baseline"}, []
         with tempfile.TemporaryDirectory() as folder:
             measure(pid, None, folder)  # first round only warms everything up
-            for block in range(BLOCKS):
+            for block in range(blocks):
                 speed = {}
                 for name in random.sample(list(rounds), len(rounds)):
                     speed[name], cpu = measure(pid, rounds[name], folder)
@@ -104,4 +104,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else BLOCKS)
