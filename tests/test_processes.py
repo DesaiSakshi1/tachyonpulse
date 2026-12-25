@@ -1,9 +1,12 @@
 """The process picker: which Python apps are running, under names a person recognises."""
 
+import subprocess
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
-from tachyonpulse import processes, server
+from tachyonpulse import processes, sampler, server
 
 
 @pytest.mark.parametrize(
@@ -35,3 +38,11 @@ def test_running_app_is_listed_once_and_we_are_not(target_pid):
 
 def test_name_of_a_process_that_has_gone_is_empty():
     assert processes.name_of(2**31 - 1) == ""
+
+
+def test_our_own_profiler_is_not_listed_while_it_records(target_pid, tmp_path):
+    command = sampler.build_attach_command(target_pid, 3, tmp_path / "out.json", all_threads=True, fmt="gecko")
+    with subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as profiler:
+        time.sleep(1)
+        assert profiler.poll() is None  # still recording, so it could be listed
+        assert "profiling.sampling" not in [row["name"] for row in processes.list_python()]

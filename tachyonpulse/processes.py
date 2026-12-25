@@ -9,6 +9,7 @@ import psutil
 
 OPTIONS_WITH_VALUE = {"-X", "-W"}  # interpreter options followed by a separate value
 SERVERS = {"uvicorn", "gunicorn", "hypercorn"}  # they run an app given as "module:variable"
+PROFILER = "profiling.sampling"  # what sampler.py starts for every recording
 
 
 def label(cmdline: list[str]) -> str:
@@ -78,5 +79,5 @@ def list_python() -> list[dict]:
             "memory_mb": round(info["memory_info"].rss / 1_000_000, 1),
         }
         for pid, info in sorted(found.items(), key=lambda item: -item[1]["create_time"])
-        if pid not in launchers and pid != os.getpid()
+        if pid not in launchers and pid != os.getpid() and label(info["cmdline"]) != PROFILER
     ]
