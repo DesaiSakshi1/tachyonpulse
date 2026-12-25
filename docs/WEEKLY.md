@@ -62,5 +62,7 @@ The mid write-ups for the Infotact portal (Project progress, Write-ups). Each on
 - Docker Compose: one command starts the demo app and the profiler in two Linux containers. CI builds them on every push,
   records the demo app with both detectors and takes a snapshot.
 - Project website finished, with a workflow that publishes it through GitHub Pages.
+- Overhead measured on six machines. Light mode added: 0.5% on Windows (goal met), 2.4% on Linux (goal missed).
+- Final report, slides and a demo video.
 
-**Next:** the overhead benchmark on a plugged-in laptop.
+**Next:** bring light mode under 2% on Linux too.

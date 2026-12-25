@@ -6,7 +6,7 @@
 
 **Project:** TachyonPulse, a zero-overhead profiler for live Python apps
 
-**Last updated:** 25 Dec 2026
+**Last updated:** 26 Dec 2026
 
 ## How to use this report
 
@@ -35,7 +35,7 @@ So they are not useful when a live website is having trouble.
 
 TachyonPulse connects to a Python app that is **already running**. It only needs the app's process number (PID). Then, about 1,000 times every second, it quietly looks at what the app is doing and writes it down. From these notes it draws a picture (a **flamegraph**) that shows where the time is going.
 
-It does not change the app's code and does not restart it. My goal is to slow it down by less than 2%. I have built the test for this, but it is not proven yet (see 14 Dec).
+It does not change the app's code and does not restart it. My goal is to slow it down by less than 2%. In light mode this is met on Windows (0.5%), but not yet on Linux (2.4%). See 26 Dec.
 
 > In the viva I can say: "TachyonPulse attaches to a running Python app by its PID, takes about 1,000 quick snapshots per second of what the code is doing, and turns them into a flamegraph, without changing or restarting the app."
 
@@ -395,7 +395,7 @@ Each spike is one time when the event loop was stuck. Left to right is the time 
 | One screen had too many words | Shortened the text |
 | The menu was 2 pixels too wide on a phone | Made the gap smaller |
 
-> **In the viva I can say:** "I made a small website for the project with real results only. It shows one line of code before and after the fix: four blocks before, none after. I did not claim low overhead, because my benchmark has not proven it yet."
+> **In the viva I can say:** "I made a small website for the project with real results only. It shows one line of code before and after the fix: four blocks before, none after. It also shows honestly what the tool costs."
 
 ## 19 Dec 2026, comparing two recordings, and what class 5 taught
 
@@ -670,7 +670,33 @@ than the recording. A good test must not depend on how fast the computer is.
 **How I tested it.** In Chrome at four sizes, from phone (375 px) to big screen (1920 px): nothing is cut off, every picture
 loads and has a text description. It also works with only the keyboard, and with JavaScript switched off.
 
-**Being honest on the page.** It says that the cost to the app is still being measured, because that is not proven yet.
+**Being honest on the page.** It shows the real cost to the app, also where I missed the goal.
+
+## 26 Dec 2026 (night), the speed test and light mode
+
+**The question.** How much does my tool slow down the app it watches? The goal is less than 2%.
+
+**How I measured it.** My laptop was on battery, so I used GitHub's computers. The demo app was kept fully busy, with and
+without my tool. I counted how many requests it answered. I also measured "no tool" twice, to know the normal noise.
+
+**What I found.** At 1000 samples a second the app lost about 10%. That is too much.
+
+**Why.** The profiler is a second program. It wakes up 1000 times a second and uses the same processor as the app.
+
+**What I did.** I added a light mode with 100 samples a second. Before the test I wrote down the rule for passing: the average
+loss plus two times the error must be under 2%.
+
+| Light mode | Loss | Goal of 2% |
+|---|---|---|
+| Windows | 0.5% | Met |
+| Linux | 2.4% | Not met |
+
+**The price of light mode.** It still found all 20 hidden sleeps of 50 ms. But it can miss blocks shorter than 40 ms.
+
+> **In the viva I can say:** "I measured the cost of my tool honestly. Normal mode costs about 10% on a fully busy app. So I added a light mode. On Windows it costs 0.5% and meets the 2% goal. On Linux it costs 2.4%, so I still have work to do there."
+
+**A small bug I found.** While recording, my own profiler appeared in the list of apps. I wrote a test that failed, fixed the
+code, and the test passed.
 
 # Part C: Viva questions and answers
 
@@ -741,7 +767,7 @@ Tachyon fails, my sampler raises a `SamplerError`, the server answers with code 
 A round where nothing is changed. If the control also moves, that movement is noise.
 
 **23. Did you reach the 2% overhead goal?**
-Not proven yet. In my first run the noise was about 3%, even without the profiler. I need to repeat it in quieter conditions. (Update this answer after the next run.)
+Partly. In light mode the app loses 0.5% on Windows, so the goal is met there. On Linux it loses 2.4%, a little too much. In normal mode a fully busy app loses about 10%.
 
 **24. Why is the delete route safe in the database?**
 It removes the blocks and the profile in one transaction. Either both are deleted or nothing is.
@@ -895,6 +921,15 @@ changes.
 **64. What is GitHub Pages?**
 A free GitHub service that shows files from a repository as a website.
 
+**65. What is light mode?**
+It takes 100 samples a second instead of 1000. It slows the app down less, but it can miss blocks shorter than 40 ms.
+
+**66. Why do fewer samples cost less?**
+The profiler uses the same processor as the app. If it wakes up less often, the app gets more time.
+
+**67. Why did you write the pass rule before the test?**
+So I could not choose a rule that fits the result. That keeps the test fair.
+
 # Current status
 
 | Part | Status |
@@ -904,10 +939,10 @@ A free GitHub service that shows files from a repository as a website.
 | Blocker detector, SQLite storage, FastAPI server | Done |
 | One-page website | Done, ready for GitHub Pages |
 | Mid review check 1: find the hidden 50 ms sleep | Passed |
-| Mid review check 2: overhead under 2% | Benchmark ready, result not clear yet |
+| Mid review check 2: overhead under 2% | Partly: met on Windows in light mode, 2.4% on Linux |
 | Week 3: compare two profiles | Done |
 | Week 3: live streaming | Done |
 | Professional dashboard: app list, search, only my code, source lines | Done |
 | Week 4: hung-app snapshots, HTML report, sys.monitoring | Done |
 | Docker Compose | Done, tested on Linux by GitHub |
-| Final: report, slides, demo video | To do |
+| Final: report, slides, demo video | Done |

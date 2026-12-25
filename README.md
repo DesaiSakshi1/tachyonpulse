@@ -34,7 +34,8 @@ new Tachyon sampling profiler (`profiling.sampling`, PEP 799).
 ## Status
 All features of the four-week plan are built: sampler, async view, blocker detection (from samples, or exact with
 `sys.monitoring`), comparing recordings, live streaming, hung-app snapshots, search, blocker alerts and HTML reports.
-The 50 ms detection check passes. The "below 2% overhead" goal is **not proven yet**, see
+The 50 ms detection check passes. The "below 2% overhead" goal is met on Windows in light mode (0.5%), but not on Linux
+(2.4%). Normal mode costs a fully busy app about 10%, see
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ![A recording: the finding, the timeline of event-loop blocks, the flamegraph and the blocking lines](docs/images/blockers.jpg)
@@ -76,6 +77,7 @@ python -m tachyonpulse record <PID> --async-aware  # show await chains
 python -m tachyonpulse top <PROFILE_ID>            # busiest functions
 python -m tachyonpulse blockers <PROFILE_ID>       # event-loop blockers
 python -m tachyonpulse diff <OLD_ID> <NEW_ID>      # what changed between two recordings
+python -m tachyonpulse record <PID> --light        # a tenth of the samples: slows a live app down less
 python -m tachyonpulse record <PID> --exact        # exact block times: runs a small probe inside the app
 python -m tachyonpulse report <PROFILE_ID> -o report.html  # one file to send to someone
 python -m tachyonpulse snapshot <PID>              # where is every thread and task right now
@@ -97,6 +99,9 @@ python -m ruff check .           # PEP 8 style and common bugs
 python -m ruff format --check .  # same layout everywhere
 python -m benchmarks.overhead
 ```
+
+Final report: [Word](docs/TachyonPulse_Final_Report.docx) or [Markdown](docs/FINAL_REPORT.md).
+Slides: [docs/TachyonPulse_Slides.pptx](docs/TachyonPulse_Slides.pptx)
 
 Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Daily log: [docs/PROGRESS.md](docs/PROGRESS.md)
 

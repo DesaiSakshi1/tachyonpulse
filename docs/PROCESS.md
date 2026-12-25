@@ -55,7 +55,7 @@ Each requirement from the official project document, where it lives in the code,
 | R5 | Event-loop blocker detector, configurable threshold | `blocker.py` | `test_blocker.py`, live test finds the 50 ms sleep | Done (samples) |
 | R5b | Blocker detector with `sys.monitoring` | `exact.py`, `probe.py` (placed with `sys.remote_exec`, PEP 768) | `test_exact.py` (one test on a real process), browser check | Done |
 | R6 | Mid review: find a hidden 50 ms `time.sleep()` | `blocker.py` | `test_live_attach.py`, BENCHMARKS.md | Passed |
-| R7 | Mid review: throughput drop under 2% | `benchmarks/overhead.py` | BENCHMARKS.md | Not proven yet |
+| R7 | Mid review: throughput drop under 2% | `benchmarks/overhead.py` | BENCHMARKS.md | Partly: Windows light mode only |
 | R8 | Differential flamegraph (before vs after) | `diff.py`, `Compare.jsx` | `test_diff.py`, browser check | Done |
 | R9 | Live streaming over WebSockets, update every 2 s | `live.py`, `server.py /api/live`, `Live.jsx` | `test_live.py` (7 tests, one on a real process), browser check | Done |
 | R10 | Hung-process snapshot when the health check times out | `hung.py` (`profiling.sampling dump`), `Health.jsx` | `test_hung.py` (one test on a real process), browser check | Done |
@@ -67,7 +67,7 @@ Each requirement from the official project document, where it lives in the code,
 
 | Risk | Effect | What I do about it |
 |---|---|---|
-| The overhead result stays unclear (R7) | Mid review check fails | Rerun plugged in, other apps closed, more blocks; report the honest number with its error |
+| Overhead is above 2% on Linux and in normal mode (R7) | A mid review check is only partly met | Light mode for live apps; report the honest numbers with their error |
 | Missing a commit day | Not eligible for a review | Commit every day between 05:30 and 23:59 IST (the portal counts days in UTC) |
 | `sys.remote_exec` needs the same Python version and permissions | R5b may not work everywhere | Keep the sampling detector as the default; the monitoring one is an extra check |
 | WebSockets keep the recording process busy | Dashboard slows down | Stream from a background task, send only changes every 2 s |
@@ -81,8 +81,9 @@ Each requirement from the official project document, where it lives in the code,
 | 20 Dec | Live streaming over WebSockets (server, dashboard, tests) |
 | 22 Dec | App picker and the new dashboard |
 | 23 Dec | HTML report, hung-app snapshots, `sys.monitoring` detector, website pictures |
-| 24 to 26 Dec | Overhead benchmark rerun, mid review demo practice |
+| 24 to 26 Dec | Overhead benchmark on GitHub's machines, mid review demo practice |
 | 24 Dec | Docker Compose, tested on Linux in CI |
+| 25 and 26 Dec | Website, light mode, final report, slides and demo video |
 | 27 to 31 Dec | Trying the tool on other real apps |
 | 1 to 6 Jan | Fixes from the mid review, more tests |
-| 7 to 10 Jan | Final report, slides, demo video |
+| 7 to 10 Jan | Last updates to the report and slides, viva practice |

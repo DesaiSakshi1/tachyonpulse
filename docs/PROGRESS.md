@@ -128,5 +128,12 @@ No work on 15 to 17 Dec.
   Checked in Chrome at 375, 768, 1280 and 1920 px, with the keyboard, and with scripts switched off.
 - `.github/workflows/pages.yml` publishes `site/` with GitHub Pages. It waits until Pages is switched on in the settings.
 
+## 26 Dec 2026 (night)
+- Overhead measured on GitHub's machines (R7). Normal mode costs a fully busy app about 10%. New light mode
+  (`--light`, 100 samples/s): 0.5% on Windows, so the goal is met there; 2.4% on Linux, so it is not.
+- Light mode is in the CLI, the API, the live view and the dashboard. It finds 20 of 20 hidden 50 ms sleeps.
+- Fixed: our own profiler was listed as an app while it recorded. Found by watching the demo video.
+- `docs/FINAL_REPORT.md` with its Word file, slides, and a 100 second demo video. 114 Python tests.
+
 **Next**
-- Overhead benchmark, plugged in with other apps closed.
+- Bring light mode under 2% on Linux too.

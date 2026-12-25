@@ -1,15 +1,14 @@
-"""Build docs/TachyonPulse_Viva_Report.docx from docs/VIVA_REPORT.md.
+"""Build the two Word files in docs/ from their Markdown: the viva report and the final report.
 
 Usage:  python tools/build_report.py
 Needs:  pip install python-docx
 
-Understands only the small Markdown subset the report uses:
+Understands only the small Markdown subset the reports use:
 # / ## / ### headings, "- " bullets, "1. " numbered items, "> " answer boxes,
-| tables |, ``` code blocks ```, **bold** and `code` inside a line.
+| tables |, ``` code blocks ```, ![caption](picture), **bold** and `code` inside a line.
 """
 
 import re
-import sys
 from pathlib import Path
 
 from docx import Document
@@ -19,10 +18,13 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "docs" / "VIVA_REPORT.md"
-OUT = ROOT / "docs" / "TachyonPulse_Viva_Report.docx"
+DOCS = ROOT / "docs"
+REPORTS = {"VIVA_REPORT.md": "TachyonPulse_Viva_Report.docx", "FINAL_REPORT.md": "TachyonPulse_Final_Report.docx"}
 
 BLUE = RGBColor(0x1F, 0x4E, 0x79)
+PICTURE = re.compile(r"!\[(.+)\]\((.+)\)")
+STARTS_BLOCK = re.compile(r"#|\||>|!\[|\s*- |\d+\. ")
+QUESTION = re.compile(r"\*\*.+\*\*")  # a viva question: its answer starts a new line
 INLINE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`)")
 
 
@@ -70,12 +72,39 @@ def add_table(doc, rows):
     table = doc.add_table(rows=len(cells), cols=len(cells[0]))
     table.style = "Table Grid"
     for i, row in enumerate(cells):
+        table.rows[i]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))  # keep a row on one page
         for j, value in enumerate(row):
             cell = table.cell(i, j)
             add_inline(cell.paragraphs[0], value, bold=(i == 0))
+            cell.paragraphs[0].paragraph_format.keep_with_next = i < 2  # never leave the heading row alone
             if i == 0:
                 shade(cell._tc.get_or_add_tcPr(), "D9E2F3")
     doc.add_paragraph()
+
+
+def add_picture(doc, caption, path):
+    p = doc.add_paragraph()
+    p.paragraph_format.keep_with_next = True  # stay on the same page as the caption
+    picture = p.add_run().add_picture(str(path), width=Inches(5.8))
+    picture._inline.docPr.set("descr", caption)  # alternative text for screen readers
+    note = doc.add_paragraph().add_run(caption)
+    note.italic, note.font.size = True, Pt(9.5)
+
+
+def join_wrapped(lines):
+    """Put a sentence that was wrapped in the Markdown back on one line, as Markdown viewers do."""
+    joined, in_code = [], False
+    for line in lines:
+        fence = line.startswith("```")
+        last = joined[-1] if joined else ""
+        new_block = fence or in_code or not line.strip() or STARTS_BLOCK.match(line)
+        after_text = last.strip() and not last.startswith(("#", "|", "```", "![")) and not QUESTION.fullmatch(last)
+        if new_block or not after_text:
+            joined.append(line)
+        else:
+            joined[-1] = f"{last} {line.strip()}"
+        in_code ^= fence
+    return joined
 
 
 def set_styles(doc):
@@ -100,7 +129,7 @@ def set_styles(doc):
 def build(md_text):
     doc = Document()
     set_styles(doc)
-    lines = md_text.splitlines()
+    lines = join_wrapped(md_text.splitlines())
     i, first_h1 = 0, True
     while i < len(lines):
         line = lines[i]
@@ -120,6 +149,8 @@ def build(md_text):
                 i += 1
             add_table(doc, rows)
             continue
+        elif match := PICTURE.fullmatch(line):
+            add_picture(doc, match[1], DOCS / match[2])
         elif line.startswith("# "):
             if first_h1:
                 doc.add_paragraph(line[2:], style="Title")
@@ -157,6 +188,6 @@ def build(md_text):
 
 
 if __name__ == "__main__":
-    build(SRC.read_text(encoding="utf-8")).save(OUT)
-    print(f"Wrote {OUT}")
-    sys.exit(0)
+    for source, out in REPORTS.items():
+        build((DOCS / source).read_text(encoding="utf-8")).save(DOCS / out)
+        print(f"Wrote {DOCS / out}")

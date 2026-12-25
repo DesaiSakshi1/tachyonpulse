@@ -52,6 +52,8 @@ flowchart LR
   change on every restart.
 - **Database rules are enforced.** `PRAGMA foreign_keys = ON` on every connection, so a blocker cannot point to a
   missing profile, and an index on `blockers(profile_id)` so loading a profile does not scan the whole table.
+- **Light mode for live apps.** `--light` takes 100 samples a second instead of 1000. The profiler competes with the app
+  for the processor, so fewer samples cost less. Blocks shorter than 40 ms can then be missed.
 - **Two detectors, the outside one is the default.** Samples never touch the app. `--exact` runs code inside it
   (`sys.remote_exec`, PEP 768), so the user must choose it. The probe times each step of the app's own coroutines,
   switches itself off for every other function, blames only the innermost blocker, and removes itself at the end.

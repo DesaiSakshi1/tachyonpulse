@@ -27,7 +27,51 @@ The second run used a temporary copy of `target_app` with only line 62 changed.
 
 The recording is shorter than the 7 calls, so it caught 4 of them.
 
-## 2. Overhead below 2%: not proven yet
+## 2. Overhead below 2%: met on Windows in light mode, not on Linux
+
+**Method.** `python -m benchmarks.overhead` keeps the demo app fully busy: 32 connections call its cheapest page, `/health`.
+This is the worst case, because the app has no free processor time. It compares requests per second with and without the
+profiler, 5 seconds per round, in random order inside each block. "Control" is a second round with no profiler.
+
+It ran on GitHub's machines on 26 Dec 2026 (`.github/workflows/benchmark.yml`): three Windows and three Linux machines,
+20 blocks on each. The results of the three machines are averaged.
+
+**Rule, fixed before this run:** a rate passes only if its mean drop plus two standard errors is below 2%.
+
+| Round | Windows | Linux | Result |
+|---|---|---|---|
+| Control (no profiler) | -0.7% ± 0.8 | -0.7% ± 0.7 | Noise is about 1% |
+| 50 samples/s | -0.1% ± 0.8 | +1.9% ± 0.7 | Windows passes, Linux not shown |
+| **100 samples/s (light mode)** | +0.5% ± 0.7 | +2.4% ± 0.8 | **Windows passes, Linux misses** |
+| 200 samples/s | +1.6% ± 0.7 | +4.5% ± 0.6 | Not shown on Windows, Linux misses |
+
+The numbers are the mean drop in requests per second, ± one standard error.
+
+An earlier run (one machine each, 30 blocks) measured the normal rate:
+
+| Round | Windows | Linux |
+|---|---|---|
+| Control (no profiler) | -1.0% ± 1.6 | -0.4% ± 0.5 |
+| 1000 samples/s (normal mode) | +9.0% ± 1.5 | +10.6% ± 0.8 |
+| 200 samples/s | +3.0% ± 1.8 | +4.1% ± 0.6 |
+
+**What this means**
+- Normal mode does not meet the goal. It costs a fully busy app about 10%.
+- Light mode (`--light`, 100 samples/s) meets it on Windows. On Linux it costs about 2.4%, a little too much.
+- Three rates were tried, so the Windows pass is good evidence but not a final proof. It should be repeated.
+
+**What light mode still finds.** On the demo app, 20 calls to the hidden 50 ms sleep were recorded at each rate:
+
+| Samples/s | Found | Measured length |
+|---|---|---|
+| 1000 | 20 of 20 | 47.5 to 49.7 ms |
+| 200 | 20 of 20 | 44.5 to 50.0 ms |
+| 100 (light mode) | 20 of 20 | 39.6 to 40.2 ms |
+| 50 | 17 of 20 | 20.1 to 40.4 ms |
+
+Light mode reads one block about 10 ms short, and it can miss blocks shorter than 40 ms.
+
+### The first run, on my laptop (14 Dec): not clear
 
 Method: `python -m benchmarks.overhead`. 12 blocks, 5 seconds per round, 32 connections calling `/health`,
 rounds in random order inside each block. "Control" is a second round with **no profiler**, so it shows pure noise.
@@ -45,6 +89,3 @@ hidden inside the noise, so this run neither proves nor disproves the 2% goal. A
 a control gave a mean drop of 3.41% (standard error 1.63).
 
 The laptop was on battery (27%), in Balanced mode, with about 20% of the CPU used by other programs.
-
-**Next:** repeat plugged in, with Teams, OneDrive and the browser closed. The control must be close to 0% before
-the profiler numbers can be trusted.
