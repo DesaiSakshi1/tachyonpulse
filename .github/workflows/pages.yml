@@ -1,5 +1,5 @@
 # Puts site/ online at https://desaisakshi1.github.io/tachyonpulse/
-# It does nothing until GitHub Pages is switched on: Settings, Pages, Source: GitHub Actions.
+# Needs GitHub Pages switched on once: Settings, Pages, Source: GitHub Actions.
 name: Website
 
 on:
@@ -17,7 +17,6 @@ concurrency: pages
 
 jobs:
   publish:
-    if: github.event.repository.has_pages
     runs-on: ubuntu-latest
     environment:
       name: github-pages
