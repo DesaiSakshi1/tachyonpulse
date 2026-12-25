@@ -122,3 +122,11 @@ No work on 15 to 17 Dec.
 
 **Next**
 - Overhead benchmark, plugged in with other apps closed.
+
+## 25 Dec 2026
+- Website finished: complete-freeze section with a real picture, feature list, Docker command, tab icon, share image.
+  Checked in Chrome at 375, 768, 1280 and 1920 px, with the keyboard, and with scripts switched off.
+- `.github/workflows/pages.yml` publishes `site/` with GitHub Pages. It waits until Pages is switched on in the settings.
+
+**Next**
+- Overhead benchmark, plugged in with other apps closed.

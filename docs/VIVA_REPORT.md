@@ -6,7 +6,7 @@
 
 **Project:** TachyonPulse, a zero-overhead profiler for live Python apps
 
-**Last updated:** 24 Dec 2026
+**Last updated:** 25 Dec 2026
 
 ## How to use this report
 
@@ -657,6 +657,21 @@ detectors, checks that the hidden 50 ms sleep is named, and takes a snapshot. Th
 **A mistake I fixed.** One test passed yesterday and failed today with the laptop on battery, because its loop took longer
 than the recording. A good test must not depend on how fast the computer is.
 
+## 25 Dec 2026, finishing the website
+
+**What I added.**
+- A section that shows a completely frozen app, with a real picture from the dashboard.
+- A short list of the other features: live view, compare, exact times and report.
+- The Docker command, an icon for the browser tab, and a picture that appears when the link is shared.
+
+**How it goes online.** GitHub Pages is a free service that shows the files of a repository as a website. My workflow file
+`pages.yml` uploads the `site/` folder each time it changes. The page is plain HTML and CSS, so it needs no server.
+
+**How I tested it.** In Chrome at four sizes, from phone (375 px) to big screen (1920 px): nothing is cut off, every picture
+loads and has a text description. It also works with only the keyboard, and with JavaScript switched off.
+
+**Being honest on the page.** It says that the cost to the app is still being measured, because that is not proven yet.
+
 # Part C: Viva questions and answers
 
 **1. What is TachyonPulse?**
@@ -873,6 +888,13 @@ Tachyon needs exactly the same Python version in the profiler and in the app.
 **62. Why does the profiler need `SYS_PTRACE`?**
 Linux does not let one program read another one's memory. This permission allows it, only for the profiler container.
 
+**63. Why is the website plain HTML and not React?**
+It only shows text and pictures. Plain HTML loads faster and needs no build step. React is for the dashboard, where the data
+changes.
+
+**64. What is GitHub Pages?**
+A free GitHub service that shows files from a repository as a website.
+
 # Current status
 
 | Part | Status |
@@ -880,7 +902,7 @@ Linux does not let one program read another one's memory. This permission allows
 | Week 1: attach command, target app | Done |
 | Week 2: async view, flamegraph dashboard | Done |
 | Blocker detector, SQLite storage, FastAPI server | Done |
-| One-page website | Done, on my laptop only |
+| One-page website | Done, ready for GitHub Pages |
 | Mid review check 1: find the hidden 50 ms sleep | Passed |
 | Mid review check 2: overhead under 2% | Benchmark ready, result not clear yet |
 | Week 3: compare two profiles | Done |

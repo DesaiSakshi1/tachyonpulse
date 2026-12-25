@@ -42,6 +42,7 @@
 }
 @media (max-width: 40rem) {
   .nav__row, .nav nav { gap: var(--space-md); }
+  .nav .nav__wide { display: none; }
 }
 
 /* Stages */

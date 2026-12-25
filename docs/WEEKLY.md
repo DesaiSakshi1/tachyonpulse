@@ -61,5 +61,6 @@ The mid write-ups for the Infotact portal (Project progress, Write-ups). Each on
 **Built**
 - Docker Compose: one command starts the demo app and the profiler in two Linux containers. CI builds them on every push,
   records the demo app with both detectors and takes a snapshot.
+- Project website finished, with a workflow that publishes it through GitHub Pages.
 
 **Next:** the overhead benchmark on a plugged-in laptop.

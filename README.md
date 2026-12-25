@@ -19,7 +19,7 @@ new Tachyon sampling profiler (`profiling.sampling`, PEP 799).
 | `tachyonpulse/` | Profiler package: PID attach, async-aware sampling, blocker detection, diffing |
 | `target_app/` | FastAPI + asyncio demo app with deliberate slow spots to profile |
 | `dashboard/` | React + d3-flame-graph live APM dashboard |
-| `site/` | One-page website about the project. Open `site/index.html` in a browser |
+| `site/` | One-page website about the project. `.github/workflows/pages.yml` puts it online with GitHub Pages |
 | `docs/` | Design notes, weekly progress, report |
 | `tests/` | Tests and overhead benchmarks |
 

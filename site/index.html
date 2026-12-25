@@ -6,7 +6,14 @@
   <title>TachyonPulse, a profiler for running Python apps</title>
   <meta name="description" content="TachyonPulse attaches to a running Python 3.15 process and names the line of code that blocked the asyncio event loop.">
   <meta name="theme-color" content="#04101c">
-  <link rel="icon" href="data:,">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TachyonPulse: find the line that froze your app">
+  <meta property="og:description" content="Attach to a running Python process and see what blocked asyncio.">
+  <meta property="og:url" content="https://desaisakshi1.github.io/tachyonpulse/">
+  <meta property="og:image" content="https://desaisakshi1.github.io/tachyonpulse/images/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://desaisakshi1.github.io/tachyonpulse/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap">
@@ -20,6 +27,7 @@
       <a class="wordmark" href="#main" aria-label="TachyonPulse, top of page">TachyonPulse</a>
       <nav aria-label="Page">
         <a href="#attach">How it works</a>
+        <a class="nav__wide" href="#more">Features</a>
         <a href="#needs">What it needs</a>
       </nav>
     </div>
@@ -104,7 +112,7 @@ Saved profile 3
       </div>
     </section>
 
-    <section class="stage stage--last">
+    <section class="stage">
       <div class="container">
         <div class="head head--split">
           <h2>4. Fix it and record again</h2>
@@ -125,6 +133,30 @@ Saved profile 3
       </div>
     </section>
 
+    <section class="stage stage--band">
+      <div class="container">
+        <div class="head head--split">
+          <h2>5. Catch a complete freeze</h2>
+          <p class="lead">It checks your app every 2 seconds. No answer saves the line where it is stuck.</p>
+        </div>
+        <div class="scroll shot" role="region" aria-label="Health page of a frozen app" tabindex="0">
+          <img src="images/freeze.webp" width="1392" height="990" loading="lazy" alt="Health page of a frozen app: the last check got no answer, and the main thread is stuck in hang() at app.py line 92, waiting for a lock">
+        </div>
+      </div>
+    </section>
+
+    <section class="needs" id="more">
+      <div class="container needs__row">
+        <h2>More ways to look</h2>
+        <dl>
+          <div><dt>Live view</dt><dd>A new flamegraph every 2 seconds. Pause on any moment.</dd></div>
+          <div><dt>Compare</dt><dd>See which functions got slower between two recordings.</dd></div>
+          <div><dt>Exact times</dt><dd>A small probe measures each block from inside, then removes itself.</dd></div>
+          <div><dt>Shareable report</dt><dd>One HTML file that opens in any browser.</dd></div>
+        </dl>
+      </div>
+    </section>
+
     <section class="needs" id="needs">
       <div class="container needs__row">
         <h2>What it needs</h2>
@@ -132,7 +164,8 @@ Saved profile 3
           <div><dt>Python 3.15</dt><dd>For both TachyonPulse and your app.</dd></div>
           <div><dt>Permission</dt><dd>Your own user on Windows. Usually root on Linux and macOS.</dd></div>
           <div><dt>Node.js</dt><dd>Only to build the dashboard.</dd></div>
-          <div><dt>Not proven yet</dt><dd>Tested on Windows 11 only. Its cost to your app is still being measured.</dd></div>
+          <div><dt>Tested on</dt><dd>Windows 11, and Linux in Docker.</dd></div>
+          <div><dt>Not proven yet</dt><dd>Its cost to your app is still being measured.</dd></div>
         </dl>
       </div>
     </section>
@@ -149,7 +182,10 @@ Saved profile 3
 <span class="typed">python -m target_app.app</span>
 
 <span class="dim"># Terminal 2, serves localhost:8000</span>
-<span class="typed">python -m tachyonpulse serve</span></code></pre>
+<span class="typed">python -m tachyonpulse serve</span>
+
+<span class="dim"># Or both at once, with Docker</span>
+<span class="typed">docker compose up --build</span></code></pre>
         </div>
       </div>
     </section>
@@ -157,7 +193,7 @@ Saved profile 3
 
   <footer>
     <div class="container">
-      <p>TachyonPulse is a student project from the Python Development internship at Infotact Solutions. It is still being built.</p>
+      <p>TachyonPulse is a student project from the Python Development internship at Infotact Solutions.</p>
       <p><time datetime="2026-12">December 2026</time></p>
     </div>
   </footer>
