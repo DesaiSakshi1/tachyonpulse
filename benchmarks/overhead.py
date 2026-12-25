@@ -1,6 +1,6 @@
 """Overhead benchmark: requests per second with and without TachyonPulse attached.
 
-Run:  python -m benchmarks.overhead [blocks]   (plug the laptop in and close other programs)
+Run:  python -m benchmarks.overhead [blocks] [rates...]   (plug the laptop in and close other programs)
 
 It starts the target app, keeps it fully busy with /health requests (the
 cheapest endpoint, so any slowdown is easy to see) and measures in blocks.
@@ -10,6 +10,8 @@ drifts (heat, other programs) hit all of them equally:
   baseline   no profiler
   control    no profiler again: shows how big plain noise is
   N Hz       profiler attached, taking N samples per second
+
+A rate passes the 2% goal only if its mean drop plus two standard errors is below 2%.
 """
 
 import asyncio
@@ -73,12 +75,12 @@ def measure(pid, rate, folder):
     return result
 
 
-def main(blocks):
+def main(blocks, rates):
     target = subprocess.Popen([sys.executable, "-m", "target_app.app"], stdout=subprocess.PIPE, text=True)
     try:
         pid = int(target.stdout.readline().split(":")[1])
         time.sleep(3)
-        rounds = {"baseline": None, "control": None, **{f"{rate} Hz": rate for rate in RATES}}
+        rounds = {"baseline": None, "control": None, **{f"{rate} Hz": rate for rate in rates}}
         drops, load_cpu = {name: [] for name in rounds if name != "baseline"}, []
         with tempfile.TemporaryDirectory() as folder:
             measure(pid, None, folder)  # first round only warms everything up
@@ -104,4 +106,4 @@ def main(blocks):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else BLOCKS)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else BLOCKS, [int(rate) for rate in sys.argv[2:]] or RATES)

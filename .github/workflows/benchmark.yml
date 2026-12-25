@@ -13,6 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
+        part: [1, 2, 3] # three machines each: more rounds, and not one lucky computer
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -27,6 +28,6 @@ jobs:
       - name: Benchmark
         shell: bash
         run: |
-          python -u -m benchmarks.overhead 30 | tee result.txt
+          python -u -m benchmarks.overhead 20 200 100 50 | tee result.txt
           { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          while read -r line; do echo "::notice title=${{ matrix.os }}::$line"; done < <(tail -5 result.txt)
+          while read -r line; do echo "::notice title=${{ matrix.os }} ${{ matrix.part }}::$line"; done < <(tail -6 result.txt)
