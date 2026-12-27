@@ -10,6 +10,7 @@ drifts (heat, other programs) hit all of them equally:
   baseline   no profiler
   control    no profiler again: shows how big plain noise is
   N Hz       profiler attached, taking N samples per second
+  Nb Hz      the same, saved in Tachyon's compact binary format
 
 A rate passes the 2% goal only if its mean drop plus two standard errors is below 2%.
 """
@@ -26,7 +27,7 @@ from pathlib import Path
 from tachyonpulse.sampler import build_attach_command
 
 BLOCKS = 12  # more blocks give a smaller error
-RATES = (1000, 200)  # 1000 is the default of `tachyonpulse record`
+RATES = ("1000", "200")  # 1000 is the default of `tachyonpulse record`
 SECONDS = 5
 WARMUP = 1.5  # time for Tachyon to attach before we start counting
 CONNECTIONS = 32
@@ -58,12 +59,17 @@ async def throughput():
 
 
 def measure(pid, rate, folder):
-    """Measure one round. `rate` is samples per second, or None for no profiler."""
+    """Measure one round. `rate` is samples per second ("100", or "100b" for binary), or None."""
     profiler = None
     if rate:
         # The same options `tachyonpulse record` uses, running for the whole round.
         options = build_attach_command(
-            pid, SECONDS + 3, Path(folder) / "out.json", all_threads=True, fmt="gecko", rate=rate
+            pid,
+            SECONDS + 3,
+            Path(folder) / "out",
+            all_threads=True,
+            fmt="binary" if rate.endswith("b") else "gecko",
+            rate=int(rate.rstrip("b")),
         )
         profiler = subprocess.Popen(options, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(WARMUP)
@@ -106,4 +112,4 @@ def main(blocks, rates):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else BLOCKS, [int(rate) for rate in sys.argv[2:]] or RATES)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else BLOCKS, sys.argv[2:] or RATES)

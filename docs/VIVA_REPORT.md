@@ -6,7 +6,7 @@
 
 **Project:** TachyonPulse, a zero-overhead profiler for live Python apps
 
-**Last updated:** 26 Dec 2026
+**Last updated:** 27 Dec 2026
 
 ## How to use this report
 
@@ -697,6 +697,25 @@ loss plus two times the error must be under 2%.
 
 **A small bug I found.** While recording, my own profiler appeared in the list of apps. I wrote a test that failed, fixed the
 code, and the test passed.
+
+## 27 Dec 2026, looking for a cheaper light mode
+
+**The problem.** On Linux, light mode costs 2.4%. The goal is less than 2%.
+
+**Idea 1: 75 samples a second.** My detector reports a block when its samples are more than 20 ms apart. At 100 samples a
+second there are 10 ms between samples. At 75 there are 13.3 ms. In both cases every block longer than 40 ms is found, but 75
+needs a quarter less work.
+
+**Idea 2: a compact file format.** The profiler can save a small binary file while it records. It is changed into the normal
+format after the recording, so there is less work while the app is being watched.
+
+**A fair test.** The first run only chooses the best setting. A second, new run decides if it passes. If I used the same run
+for both, a lucky number could win.
+
+> **In the viva I can say:** "I did not change the setting and hope. I had two ideas, tested both on six Linux machines, and used a new run to confirm the winner."
+
+**A small fix.** GitHub sent me an email each time the website could not be published, because GitHub Pages was still off. The
+workflow now checks this first and skips publishing.
 
 # Part C: Viva questions and answers
 

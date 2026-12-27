@@ -22,9 +22,19 @@ jobs:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          on=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)
+          echo "on=$on" >> "$GITHUB_OUTPUT"
+          [ "$on" = true ] || echo "::warning::Not published: switch on GitHub Pages in Settings, Pages, Source: GitHub Actions. Then run this workflow again."
       - uses: actions/checkout@v4
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.on == 'true'
         with:
           path: site
       - id: publish
+        if: steps.pages.outputs.on == 'true'
         uses: actions/deploy-pages@v4

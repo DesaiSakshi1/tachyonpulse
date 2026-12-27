@@ -135,5 +135,12 @@ No work on 15 to 17 Dec.
 - Fixed: our own profiler was listed as an app while it recorded. Found by watching the demo video.
 - `docs/FINAL_REPORT.md` with its Word file, slides, and a 100 second demo video. 114 Python tests.
 
+## 27 Dec 2026
+- Looking for a cheaper light mode on Linux (R7). The benchmark can now also test Tachyon's compact binary format (`100b`).
+- Two ideas are being measured on six Linux machines: 75 samples/s instead of 100, and the binary format.
+  This run only picks a setting. A second, new run decides if it passes, so a lucky result cannot win.
+- On my laptop the hidden 50 ms sleep was found 20 of 20 times at 75 samples/s, in both formats.
+- The Website workflow no longer fails while GitHub Pages is off. It skips publishing and leaves a warning.
+
 **Next**
-- Bring light mode under 2% on Linux too.
+- Read the result, change light mode only if a setting is really cheaper, then measure it again on Linux and Windows.
