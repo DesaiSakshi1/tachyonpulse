@@ -142,5 +142,20 @@ No work on 15 to 17 Dec.
 - On my laptop the hidden 50 ms sleep was found 20 of 20 times at 75 samples/s, in both formats.
 - The Website workflow no longer fails while GitHub Pages is off. It skips publishing and leaves a warning.
 
+- Result (six Linux machines): 75 samples/s costs 1.9% ± 0.3, binary 2.1% ± 0.3, light mode 2.7% ± 0.3. None passes the
+  rule (mean plus two standard errors below 2%), so light mode was not changed. The goal stays open on Linux.
+- `report.py`: the report is now an A4 PDF instead of a web page. The first layout was too plain, so I made it again the same day:
+  cover drawn from the recording, summary with big numbers, findings with bars and priority, flame graph, action plan, sign-off.
+- The reports use only black ink, because offices rarely print in colour. Solid, striped and empty shapes show the priority.
+  Checked as a 300 dpi black and white print: about 5% of a page is ink. A test fails if a colour or grey comes back.
+- `report_design.py`: the look of all reports in one place (colours, fonts, tables, charts). IBM Plex fonts are in the package.
+- Dashboard: light mode with a switch in the header. The choice is remembered.
+- Fixed: the rings on the start page caused a sideways scroll bar.
+- Dashboard: both timelines (recording and live) can be shown as points or as a bar graph. The choice is remembered.
+- Fixed: a PID copied from an old recording gave an unclear error. The message now says that the app has ended and what to do.
+  The recordings list marks every app as running or closed.
+- `docs/PRODUCT_REPORT.md` replaces the old final report. `tools/build_report.py` makes its PDF with the same design.
+- New demo video with the light mode, the bar graph and the PDF report. 126 Python tests, 18 dashboard tests.
+
 **Next**
-- Read the result, change light mode only if a setting is really cheaper, then measure it again on Linux and Windows.
+- Try TachyonPulse on other real open source apps.

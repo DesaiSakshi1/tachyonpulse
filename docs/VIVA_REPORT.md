@@ -597,7 +597,7 @@ There is only a dark theme now, because a hologram is made of light.
 
 ## 23 Dec 2026, the last three big features
 
-**1. HTML report.** Press **Download report** and one file is saved. Anyone can open it in a browser, without installing
+**1. HTML report** (a PDF since 27 Dec). Press **Download report** and one file is saved. Anyone can open it in a browser, without installing
 TachyonPulse. Every name from the app is escaped, so code text can never run as a script in the report.
 
 **2. Snapshot of a frozen app.** Imagine an app that stops answering completely.
@@ -716,6 +716,52 @@ for both, a lucky number could win.
 
 **A small fix.** GitHub sent me an email each time the website could not be published, because GitHub Pages was still off. The
 workflow now checks this first and skips publishing.
+
+**The result.** 75 samples a second cost 1.9%, give or take 0.3. With my rule (average plus two standard errors below 2%) this
+does not pass. The binary format did not help. So I left light mode as it was, and the Linux goal is still open.
+
+> **In the viva I can say:** "My ideas were tested fairly and they were not good enough. I wrote the real numbers down and did not claim a pass."
+
+## 27 Dec 2026, a professional PDF report and light mode
+
+**The problem.** The download was a dark web page. A company cannot print that and put it in a file.
+
+**How I chose the layout.** I read a performance test report template and a security company's sample report. Both use the same
+order: cover, contents, summary for managers, method, findings with ratings, then details. I used that order.
+
+**The second design.** My first version had the right order but looked plain: only lines and tables. A manager looks at the first
+page and decides if the rest is worth reading. So I made a new design with one idea: say the result first, prove it after.
+
+**What is in the PDF.**
+- A cover. The wave on it is drawn from the real recording. The solid black bar is the longest block.
+- A summary on one page: four big numbers, 100 small squares for 100% of the time (black means blocked), the effect on users, the cause, and where to start.
+- Each finding has its place, the measured times, a priority, the source code and advice.
+- A bar chart of all blocks, a flame graph, and an action plan with empty fields for owner, date and signatures.
+
+**Why it is black and white.** Big offices print in black and white, because colour costs much more. A red label and a green label
+then become the same grey. So the report has no colour at all:
+- Priority is shown by boxes: three black boxes are High, two are Medium, one is Low. The word is always next to them.
+- Bars are solid, striped or empty. The blocking line of code is white text on black.
+- There is no grey. A printer makes grey from dots, and that looks dirty. Lines and stripes stay sharp, also in a photocopy.
+- I checked it with a picture where every dot is only black or white, like a laser printer makes it. About 5% of a page is ink.
+
+**How it is made.** `report.py` uses **ReportLab**, a Python library that writes PDF files. It builds the document twice: the
+first time it learns the page numbers, the second time it can print them in the contents. The look (colours, fonts, tables) is in its
+own file, `report_design.py`. The product report uses the same file, so both look the same.
+
+**Safety.** Names and code come from an unknown program. ReportLab reads tags like `<b>` in text, so I escape every name. Very long
+names are cut. Letters the PDF font does not have are written as codes.
+
+**A problem I found while using it.** I typed the PID of a recording from the day before and got "process does not exist". The list
+on the left shows old recordings, but it looked like a list of running apps. Now each row says *running* or *closed*, and the error
+explains what to do.
+
+**Two graphs for the same data.** The graph with dots on thin lines is called a **lollipop chart**. Some people read a normal bar
+graph more easily, so a switch above the graph shows the same blocks as bars, with a scale in milliseconds. The live view has the same
+switch. The browser remembers the choice.
+
+**Light mode.** All colours are CSS variables. Light mode only gives them other values, so no component had to change. The choice is
+saved in the browser. Text contrast is at least 4.9 to 1. The accessibility rule asks for 4.5.
 
 # Part C: Viva questions and answers
 
@@ -949,6 +995,36 @@ The profiler uses the same processor as the app. If it wakes up less often, the 
 **67. Why did you write the pass rule before the test?**
 So I could not choose a rule that fits the result. That keeps the test fair.
 
+**68. Why is the report a PDF and not a web page?**
+A PDF looks the same on every computer and on paper. Companies print it, sign it and keep it in a file.
+
+**69. How do the page numbers get into the contents?**
+The document is built twice. The first pass finds the page of each heading, and the second pass prints it.
+
+**70. How does light mode work?**
+Every colour is a CSS variable. A `data-theme` attribute on the page picks the light or the dark values.
+
+**71. Why are there two graphs with the same data?**
+People read graphs in different ways. The points show crowded moments well, and the bars show the length of each block well. The data
+and the clicks are the same.
+
+**72. How does the bar graph choose its scale?**
+The function `scale` in `lib.js` picks a round step (1, 2, 5 or 10 times a power of ten), so there are at most six lines and the
+highest bar always fits.
+
+**73. Why does the report start with the result?**
+A manager may read only one page. So the first page says how bad it is and what to do. The proof for developers comes after.
+
+**74. Why is the report black and white?**
+Offices rarely print in colour. If red means danger, that meaning is lost on paper. Boxes, stripes and words work on every printer.
+
+**75. How do you make sure no colour comes back?**
+A test builds a report with all three priorities, reads the drawing commands of every page and fails if one is not pure black or white.
+
+**76. Why can an old PID not be recorded again?**
+The system gives a program a new number each time it starts. When the program ends, its number is free and can go to another program.
+That is why the list also compares the name before it says "running".
+
 # Current status
 
 | Part | Status |
@@ -962,6 +1038,6 @@ So I could not choose a rule that fits the result. That keeps the test fair.
 | Week 3: compare two profiles | Done |
 | Week 3: live streaming | Done |
 | Professional dashboard: app list, search, only my code, source lines | Done |
-| Week 4: hung-app snapshots, HTML report, sys.monitoring | Done |
+| Week 4: hung-app snapshots, PDF report, sys.monitoring | Done |
 | Docker Compose | Done, tested on Linux by GitHub |
 | Final: report, slides, demo video | Done |

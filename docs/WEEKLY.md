@@ -63,6 +63,9 @@ The mid write-ups for the Infotact portal (Project progress, Write-ups). Each on
   records the demo app with both detectors and takes a snapshot.
 - Project website finished, with a workflow that publishes it through GitHub Pages.
 - Overhead measured on six machines. Light mode added: 0.5% on Windows (goal met), 2.4% on Linux (goal missed).
-- Final report, slides and a demo video.
+- Product report, slides and a demo video.
+- Recordings download as a professional PDF report, made for black and white printers. The dashboard has a light mode, and
+  its timelines can be shown as points or as a bar graph.
+- Two cheaper light mode settings tried on six Linux machines. Neither clearly passes (best: 1.9% ± 0.3).
 
-**Next:** bring light mode under 2% on Linux too.
+**Next:** try TachyonPulse on other real apps. The 2% goal on Linux is still open.

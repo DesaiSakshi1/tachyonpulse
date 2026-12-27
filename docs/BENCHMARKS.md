@@ -60,6 +60,20 @@ An earlier run (one machine each, 30 blocks) measured the normal rate:
 - Light mode (`--light`, 100 samples/s) meets it on Windows. On Linux it costs about 2.4%, a little too much.
 - Three rates were tried, so the Windows pass is good evidence but not a final proof. It should be repeated.
 
+**Two cheaper settings on Linux (27 Dec 2026).** Six Linux machines, 20 blocks on each, the same rule.
+"Binary" is Tachyon's compact recording format.
+
+| Round | Linux |
+|---|---|
+| Control (no profiler) | -0.1% ± 0.3 |
+| 75 samples/s | +1.9% ± 0.3 |
+| 75 samples/s, binary | +2.1% ± 0.3 |
+| 100 samples/s (light mode) | +2.7% ± 0.3 |
+| 100 samples/s, binary | +3.0% ± 0.3 |
+
+None of them passes: 75 samples/s is the best, but 1.9 plus two standard errors is 2.5. The binary format did not help.
+So light mode stays at 100 samples/s, and the 2% goal is still open on Linux.
+
 **What light mode still finds.** On the demo app, 20 calls to the hidden 50 ms sleep were recorded at each rate:
 
 | Samples/s | Found | Measured length |
