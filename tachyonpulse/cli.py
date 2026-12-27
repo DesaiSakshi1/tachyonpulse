@@ -87,8 +87,8 @@ def build_parser() -> argparse.ArgumentParser:
     top = sub.add_parser("top", help="show the busiest functions of a saved profile")
     top.add_argument("-n", "--limit", type=int, default=folded.TOP_LIMIT)
     blockers = sub.add_parser("blockers", help="show the event-loop blockers of a saved profile")
-    export = sub.add_parser("report", help="write a saved profile to one HTML file")
-    export.add_argument("-o", "--output", help="file name (default report-<id>.html)")
+    export = sub.add_parser("report", help="write a saved profile as a PDF to print or send")
+    export.add_argument("-o", "--output", help="file name (default report-<id>.pdf)")
     for command in (top, blockers, export):
         command.add_argument("id", type=int, help="profile id printed by `record`")
 
@@ -139,8 +139,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "top":
             print_top(profile, args.limit)
         elif args.command == "report":
-            output = Path(args.output or f"report-{args.id}.html")
-            output.write_text(report.build(profile), encoding="utf-8")
+            output = Path(args.output or f"report-{args.id}.pdf")
+            output.write_bytes(report.build(profile))
             print(f"Wrote {output}")
         else:
             print_blockers(profile)

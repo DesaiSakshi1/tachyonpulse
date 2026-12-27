@@ -5,8 +5,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect, status
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Query, Response, WebSocket, WebSocketDisconnect, status
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -59,13 +58,14 @@ def get_profile(profile_id: int) -> dict:
 
 
 @app.get("/api/profiles/{profile_id}/report")
-def download_report(profile_id: int) -> HTMLResponse:
-    """The recording as one HTML file, to send to someone who does not have TachyonPulse."""
+def download_report(profile_id: int) -> Response:
+    """The recording as a PDF, to print or to send to someone who does not have TachyonPulse."""
     profile = storage.get_profile(profile_id)
     if profile is None:
         raise HTTPException(404, "Profile not found")
-    name = f"tachyonpulse-recording-{profile_id}.html"
-    return HTMLResponse(report.build(profile), headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    name = f"tachyonpulse-report-{profile_id}.pdf"
+    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    return Response(report.build(profile), media_type="application/pdf", headers=headers)
 
 
 @app.delete("/api/profiles/{profile_id}", status_code=204)

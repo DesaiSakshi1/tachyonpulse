@@ -3,14 +3,14 @@ name = "tachyonpulse"
 version = "0.1.0"
 description = "Zero-overhead production async & thread profiler built on Python 3.15 Tachyon"
 requires-python = ">=3.15"
-# psutil finds the running Python apps; uvicorn needs websockets for the live view
-dependencies = ["fastapi", "psutil", "uvicorn", "websockets"]
+# psutil finds the running Python apps; reportlab writes the PDF report; uvicorn needs websockets for the live view
+dependencies = ["fastapi", "psutil", "reportlab", "uvicorn", "websockets"]
 
 [project.scripts]
 tachyonpulse = "tachyonpulse.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "httpx", "python-docx", "ruff"]
+dev = ["pytest", "pytest-cov", "httpx", "pypdf", "python-docx", "ruff"]
 
 [build-system]
 requires = ["setuptools"]
@@ -18,6 +18,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["tachyonpulse"]
+package-data = { tachyonpulse = ["fonts/*"] }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
