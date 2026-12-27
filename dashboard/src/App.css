@@ -1,5 +1,5 @@
 :root {
-  /* A hologram is light, so it needs a dark room: there is one theme. */
+  /* Dark is the default. The light colours are below. */
   color-scheme: dark;
   --canvas: #050d18;
   --surface: #0a1728;
@@ -16,6 +16,8 @@
   --medium: #ffbe55;
   --low: #5fe0a6;
   --on-high: #2b0603;
+  --backdrop: #0b2136;
+  --glow: 60%; /* how strongly lit things shine */
 
   /* Flame graph plates. Your code glows, blocked code burns, everything around them stays quiet. */
   --bar-own: #2fc6f0;
@@ -36,6 +38,37 @@
   color: var(--text);
   background: var(--canvas);
   accent-color: var(--accent);
+}
+/* On white, light cannot glow: the same shapes in darker inks, without the shine. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #f3f6f9;
+  --surface: #ffffff;
+  --sunken: #e8eef3;
+  --line: #d0dae2;
+  --field-line: #7890a1;
+  --text: #11222f;
+  --muted: #4a5f6e;
+  --accent: #04678c;
+  --accent-strong: #034e6b;
+  --accent-soft: #d6ebf5;
+  --on-accent: #ffffff;
+  --high: #b3261e;
+  --medium: #8f5400;
+  --low: #17703f;
+  --on-high: #ffffff;
+  --backdrop: #ffffff;
+  --glow: 0%;
+  --bar-own: #38a9d6;
+  --bar-library: #7f95cc;
+  --bar-python: #94a7b4;
+  --bar-thread: #a9b8c3;
+  --bar-plain: #38a9d6;
+  --bar-blocked: #ee5b41;
+  --bar-dim: #dde5eb;
+  --bar-worse: #ee5b41;
+  --bar-better: #3aaf78;
+  --bar-other: #94a7b4;
 }
 
 * { box-sizing: border-box; }
@@ -78,6 +111,7 @@ select[aria-invalid='true'], input[aria-invalid='true'] { border-color: var(--hi
 main { min-width: 0; overflow-y: auto; padding: 20px 24px 40px; scrollbar-gutter: stable; }
 .all-link { display: none; }
 
+.theme { flex-shrink: 0; gap: 7px; margin: 10px 24px 10px 0; align-self: flex-start; }
 .record-bar { position: relative; flex: 1; min-width: 0; padding: 10px 24px; }
 .record-bar fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .record-bar label { display: flex; align-items: center; gap: 7px; min-width: 0; }
@@ -130,7 +164,7 @@ main { min-width: 0; overflow-y: auto; padding: 20px 24px 40px; scrollbar-gutter
 .timeline-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; margin-bottom: 6px; }
 .plot { position: relative; height: 132px; border-bottom: 1px solid var(--field-line); cursor: crosshair; touch-action: pan-y; background: linear-gradient(transparent, color-mix(in srgb, var(--accent) 7%, transparent)); }
 .light { position: absolute; bottom: 0; width: 1px; background: linear-gradient(color-mix(in srgb, var(--tone) 70%, transparent), transparent); }
-.light::before { content: ''; position: absolute; top: -5px; left: -5px; width: 11px; height: 11px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 14px 2px color-mix(in srgb, var(--tone) 60%, transparent); }
+.light::before { content: ''; position: absolute; top: -5px; left: -5px; width: 11px; height: 11px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 14px 2px color-mix(in srgb, var(--tone) var(--glow), transparent); }
 .light[data-off] { opacity: 0.2; }
 .light[data-here]::after { content: ''; position: absolute; top: -12px; left: -12px; width: 25px; height: 25px; border: 1.5px solid var(--text); border-radius: 50%; }
 .cross { position: absolute; pointer-events: none; opacity: 0.55; }
@@ -143,13 +177,30 @@ main { min-width: 0; overflow-y: auto; padding: 20px 24px 40px; scrollbar-gutter
 .ticks span:last-child { translate: -100% 0; }
 .strip { position: relative; display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); height: 120px; border-bottom: 1px solid var(--field-line); background: repeating-linear-gradient(transparent 0 29px, color-mix(in srgb, var(--line) 60%, transparent) 29px 30px); }
 .strip svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.edge { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; filter: drop-shadow(0 0 5px var(--accent)); }
+.edge { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) var(--glow), transparent)); }
 .strip button { position: relative; height: 100%; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: crosshair; }
 .strip button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .strip span { position: absolute; left: 50%; width: 7px; height: 7px; border-radius: 50%; translate: -50% 50%; background: var(--tone, var(--accent)); }
-.strip .high span, .strip .medium span { width: 10px; height: 10px; box-shadow: 0 0 12px 2px color-mix(in srgb, var(--tone) 60%, transparent); }
+.strip .high span, .strip .medium span { width: 10px; height: 10px; box-shadow: 0 0 12px 2px color-mix(in srgb, var(--tone) var(--glow), transparent); }
 .strip [aria-pressed='true'] { background: linear-gradient(var(--accent), var(--accent)) center / 1px 100% no-repeat; }
 .strip [aria-pressed='true'] span { outline: 1.5px solid var(--text); outline-offset: 5px; }
+/* The same timelines as an ordinary bar graph, with a scale on the left */
+.timeline-head { align-items: center; }
+.timeline-head h2 { margin-right: auto; }
+.timeline-head .segments button { height: 28px; font-family: var(--display); }
+[data-chart='bars'] :is(.plot, .strip, .ticks) { margin-left: 58px; }
+[data-chart='bars'] :is(.plot, .strip) { height: 160px; margin-top: 14px; background: none; }
+:root[data-theme='light'] [data-chart='bars'] .high { --tone: #dc4a33; }
+:root[data-theme='light'] [data-chart='bars'] .medium { --tone: #cf8110; }
+:root[data-theme='light'] [data-chart='bars'] .low { --tone: #2a9a63; }
+[data-chart='bars'] .strip + .strip-note { margin-top: 12px; }
+.level { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); font-size: 11px; font-style: normal; line-height: 0; color: var(--muted); text-indent: -58px; white-space: nowrap; pointer-events: none; }
+.bar { position: absolute; bottom: 0; min-width: 4px; border-radius: 2px 2px 0 0; border-right: 1px solid var(--canvas); background: var(--tone); }
+.bar[data-off] { opacity: 0.25; }
+.bar[data-here] { outline: 2px solid var(--text); }
+[data-chart='bars'] .strip button { background: none; }
+[data-chart='bars'] .strip button span { bottom: 0; width: 72%; height: auto; border-radius: 2px 2px 0 0; translate: -50% 0; box-shadow: none; }
+[data-chart='bars'] .strip [aria-pressed='true'] span { outline: 2px solid var(--text); outline-offset: 1px; }
 .strip-note { margin-top: 4px; font-size: 12.5px; }
 
 /* Workspace */
@@ -250,8 +301,8 @@ button.back { margin-bottom: 10px; }
 .stage { overflow: clip; }
 .grid { position: absolute; inset: -60px; transform: translateZ(-70px); background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 40px, linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 40px 100%; opacity: 0.55; mask: radial-gradient(closest-side, #000, transparent); }
 .layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.flame rect[fill='url(#glass-blocked)'] { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--bar-blocked) 75%, transparent)); }
-.lock { position: absolute; top: 0; left: 0; pointer-events: none; transition: transform 110ms ease-out; --c: var(--accent-strong); background: linear-gradient(var(--c), var(--c)) 0 0 / 12px 2px, linear-gradient(var(--c), var(--c)) 0 0 / 2px 9px, linear-gradient(var(--c), var(--c)) 100% 0 / 12px 2px, linear-gradient(var(--c), var(--c)) 100% 0 / 2px 9px, linear-gradient(var(--c), var(--c)) 0 100% / 12px 2px, linear-gradient(var(--c), var(--c)) 0 100% / 2px 9px, linear-gradient(var(--c), var(--c)) 100% 100% / 12px 2px, linear-gradient(var(--c), var(--c)) 100% 100% / 2px 9px; background-repeat: no-repeat; filter: drop-shadow(0 0 6px var(--accent)); }
+.flame rect[fill='url(#glass-blocked)'] { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--bar-blocked) var(--glow), transparent)); }
+.lock { position: absolute; top: 0; left: 0; pointer-events: none; transition: transform 110ms ease-out; --c: var(--accent-strong); background: linear-gradient(var(--c), var(--c)) 0 0 / 12px 2px, linear-gradient(var(--c), var(--c)) 0 0 / 2px 9px, linear-gradient(var(--c), var(--c)) 100% 0 / 12px 2px, linear-gradient(var(--c), var(--c)) 100% 0 / 2px 9px, linear-gradient(var(--c), var(--c)) 0 100% / 12px 2px, linear-gradient(var(--c), var(--c)) 0 100% / 2px 9px, linear-gradient(var(--c), var(--c)) 100% 100% / 12px 2px, linear-gradient(var(--c), var(--c)) 100% 100% / 2px 9px; background-repeat: no-repeat; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) var(--glow), transparent)); }
 .lock p { position: absolute; top: calc(100% + 8px); left: 0; width: max-content; max-width: 340px; display: grid; padding: 6px 12px; background: color-mix(in srgb, var(--surface) 94%, transparent); border-left: 2px solid var(--accent); font-size: 12.5px; overflow-wrap: anywhere; }
 .lock p[data-side='left'] { left: auto; right: 0; }
 /* The graph builds up row by row, once, when a recording opens. */
@@ -259,7 +310,7 @@ button.back { margin-bottom: 10px; }
 @keyframes project { from { clip-path: inset(0 0 100% 0); opacity: 0.2; } to { clip-path: inset(0); } }
 
 /* The last recording, as rings */
-.core { position: relative; margin: 0; display: grid; justify-items: center; }
+.core { position: relative; margin: 0; display: grid; justify-items: center; overflow-x: clip; }
 .core-count { position: absolute; top: 0; width: min(100%, 460px); aspect-ratio: 1; display: grid; place-content: center; justify-items: center; line-height: 1.1; pointer-events: none; text-shadow: 0 0 14px var(--canvas), 0 0 6px var(--canvas); }
 .core-count strong { font-size: 40px; }
 .core .hologram { width: min(100%, 460px); padding: 0 12px; }
@@ -267,7 +318,7 @@ button.back { margin-bottom: 10px; }
 .spin { position: absolute; inset: 0; transform-style: preserve-3d; animation: spin 80s linear infinite; }
 .core .hologram:hover .spin { animation-play-state: paused; }
 .core svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: translateZ(var(--z)); animation: rise 900ms calc(var(--n) * 90ms) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-.core path { fill: color-mix(in srgb, var(--swatch) 34%, transparent); stroke: var(--swatch); stroke-width: 1.2; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--swatch) 60%, transparent)); }
+.core path { fill: color-mix(in srgb, var(--swatch) 34%, transparent); stroke: var(--swatch); stroke-width: 1.2; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--swatch) var(--glow), transparent)); }
 [data-tone='thread'] { --swatch: var(--bar-thread); }
 .core figcaption { display: grid; gap: 4px; justify-items: center; max-width: 44ch; margin-top: -64px; position: relative; text-align: center; }
 .core a { color: var(--accent); font-weight: 600; }
@@ -275,13 +326,13 @@ button.back { margin-bottom: 10px; }
 @keyframes rise { from { transform: translateZ(0); opacity: 0; } }
 
 /* Surfaces and controls in the same light */
-body { background: radial-gradient(90% 70% at 62% 30%, #0b2136, transparent) fixed; }
+body { background: radial-gradient(90% 70% at 62% 30%, var(--backdrop), transparent) fixed; }
 /* Not for code: in this font () looks like []. */
-.brand, .button, .head-actions button, .record-bar button, .toolbar button, .row-actions button, .core-count { font-family: var(--display); }
+.brand, .button, .theme, .head-actions button, .record-bar button, .toolbar button, .row-actions button, .core-count { font-family: var(--display); }
 .top, .recordings { background: color-mix(in srgb, var(--surface) 72%, transparent); }
 .workspace, .framed { background: color-mix(in srgb, var(--surface) 78%, transparent); }
-button.primary { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 40%, transparent); }
-.brand svg { filter: drop-shadow(0 0 5px var(--accent)); }
+button.primary { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) var(--glow), transparent); }
+.brand svg { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) var(--glow), transparent)); }
 
 /* Frozen apps */
 .snapshots { margin-top: 32px; }
@@ -296,7 +347,7 @@ button.primary { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 40%, tran
 .health-form button { font-family: var(--display); }
 .beats { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); align-items: end; height: 90px; border-top: 1px dashed var(--field-line); border-bottom: 1px solid var(--field-line); }
 .beats span { position: relative; justify-self: center; width: 2px; background: linear-gradient(var(--tone), transparent); }
-.beats span::before { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 12px 1px color-mix(in srgb, var(--tone) 60%, transparent); }
+.beats span::before { content: ''; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 12px 1px color-mix(in srgb, var(--tone) var(--glow), transparent); }
 .state { color: var(--tone); }
 .caught { margin-top: 24px; }
 .caught a { color: var(--accent); }
@@ -330,7 +381,8 @@ button.primary { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 40%, tran
 }
 @media (max-width: 820px) {
   .layout { display: flex; flex-direction: column; height: auto; }
-  .top { display: block; }
+  .top { display: block; position: relative; }
+  .theme { position: absolute; top: 0; right: 0; margin: 8px 16px; }
   .brand { padding: 12px 16px 0; }
   .record-bar { padding: 10px 16px 12px; }
   .record-bar fieldset { display: grid; grid-template-columns: 1fr 1fr; }

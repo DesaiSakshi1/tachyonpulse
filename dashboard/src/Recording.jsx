@@ -40,7 +40,7 @@ export default function Recording({ recording, recordings, onDelete }) {
               {older.map((r) => <option key={r.id} value={r.id}>{title(r)}, {when(r)}</option>)}
             </select>
           )}
-          <a className="button" href={`/api/profiles/${recording.id}/report`} download>Download report</a>
+          <a className="button" href={`/api/profiles/${recording.id}/report`} download>Download PDF report</a>
           <DeleteButton what="recording" name={title(recording)} onDelete={() => onDelete(recording.id)} />
         </div>
       </header>

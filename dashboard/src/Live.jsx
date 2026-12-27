@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import ChartSwitch from './ChartSwitch.jsx'
 import { formatMs, groupBlockers, severity, socketUrl } from './lib.js'
 import { loopBusy } from './profile.js'
+import { useChart } from './useChart.js'
 import Workspace from './Workspace.jsx'
 
 const KEEP = 60 // windows, about 2 minutes
@@ -11,6 +13,8 @@ export default function Live({ pid, name, mode }) {
   const [paused, setPaused] = useState(null) // the window to stay on, or null to follow the newest
   const [ended, setEnded] = useState('') // why the stream stopped, if it did
   const [block, setBlock] = useState(null)
+  const [chart, setChart] = useChart()
+  const bars = chart === 'bars'
 
   useEffect(() => {
     const socket = new WebSocket(socketUrl(location, 'live', { pid, mode }))
@@ -57,27 +61,29 @@ export default function Live({ pid, name, mode }) {
         <>
           <p className="finding" role="status">{finding}{paused ? `, in window ${shown.window}. Paused.` : ' in the last 2 seconds.'}</p>
           {windows.some((w) => w.busy !== null) && (
-            <section className="timeline" aria-labelledby="live-title">
+            <section className="timeline" data-chart={chart} aria-labelledby="live-title">
               <div className="timeline-head">
                 <h2 id="live-title">How busy the event loop was</h2>
                 <p className="mono"><strong>{(shown.busy ?? 0).toFixed(0)}%</strong> in window {shown.window}</p>
+                <ChartSwitch chart={chart} onChange={setChart} />
               </div>
               <div className="strip">
-                <svg viewBox={`0 0 ${KEEP} 100`} preserveAspectRatio="none" aria-hidden="true">
+                {bars && [0, 50, 100].map((busy) => <i key={busy} className="level mono" style={{ bottom: `${busy}%` }}>{busy}%</i>)}
+                {!bars && <svg viewBox={`0 0 ${KEEP} 100`} preserveAspectRatio="none" aria-hidden="true">
                   <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--accent)" stopOpacity="0.5" /><stop offset="1" stopColor="var(--accent)" stopOpacity="0.02" /></linearGradient></defs>
                   <path className="area" d={`M0.5 100L${line.join('L')}L${windows.length - 0.5} 100Z`} fill="url(#area)" />
                   <path className="edge" d={`M${line.join('L')}`} />
-                </svg>
+                </svg>}
                 {windows.map((w) => (
                   <button
                     key={w.window} className={w.worst ? severity(w.worst) : ''} aria-pressed={w.window === shown.window}
                     aria-label={`Window ${w.window}: ${(w.busy ?? 0).toFixed(0)}% busy${w.worst ? `, blocked for up to ${formatMs(w.worst)}` : ''}`} onClick={() => setPaused(w)}
                   >
-                    <span style={{ bottom: `${w.busy ?? 0}%` }} />
+                    <span style={{ [bars ? 'height' : 'bottom']: `${w.busy ?? 0}%` }} />
                   </button>
                 ))}
               </div>
-              <p className="muted strip-note">One point for every 2 seconds. Red and amber points had a block. Click one to look at it.</p>
+              <p className="muted strip-note">One {bars ? 'bar' : 'point'} for every 2 seconds. Red and amber {bars ? 'bars' : 'points'} had a block. Click one to look at it.</p>
             </section>
           )}
           <Workspace tree={shown.tree} kinds={shown.kinds} rows={rows} mode={mode} block={block} onBlock={setBlock} />

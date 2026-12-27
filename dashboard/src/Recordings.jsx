@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { plural, severity, title } from './lib.js'
+import { isRunning, plural, severity, title } from './lib.js'
 
 const day = (r) => new Date(r.created_at).toDateString()
 const dayLabel = (r) => (day(r) === new Date().toDateString() ? 'Today' : new Date(r.created_at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'long' }))
@@ -10,7 +10,7 @@ function Outcome({ recording }) {
   return <span className={`outcome ${severity(recording.longest_ms)}`}>{plural(recording.blockers, 'block')}</span>
 }
 
-export default function Recordings({ recordings, currentId, error, onRetry }) {
+export default function Recordings({ recordings, processes, currentId, error, onRetry }) {
   const [query, setQuery] = useState('')
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const shown = (recordings ?? []).filter((r) => {
@@ -33,7 +33,7 @@ export default function Recordings({ recordings, currentId, error, onRetry }) {
             <a href={`#/recording/${r.id}`} aria-current={r.id === currentId ? 'page' : undefined}>
               <span className="name">{title(r)}</span>
               <Outcome recording={r} />
-              <span className="muted">{new Date(r.created_at).toLocaleTimeString([], { timeStyle: 'short' })}, {r.duration} s{r.name && `, PID ${r.pid}`}</span>
+              <span className="muted">{new Date(r.created_at).toLocaleTimeString([], { timeStyle: 'short' })}, {r.duration} s{r.name && `, PID ${r.pid}`}{processes && (isRunning(r, processes) ? ', running' : ', closed')}</span>
             </a>
           </li>
         ))}

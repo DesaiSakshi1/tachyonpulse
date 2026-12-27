@@ -8,6 +8,7 @@ import RecordBar from './RecordBar.jsx'
 import Recording from './Recording.jsx'
 import Recordings from './Recordings.jsx'
 import Snapshot from './Snapshot.jsx'
+import ThemeButton from './ThemeButton.jsx'
 import useProcesses from './useProcesses.js'
 import '@fontsource-variable/ibm-plex-sans/wght.css'
 import '@fontsource/chakra-petch/500.css'
@@ -72,7 +73,7 @@ export default function App() {
       await loadList()
       location.hash = `#/recording/${id}`
     } catch (error) {
-      setProblem({ heading: 'Recording failed', text: error.message, hash: location.hash, hint: 'Check that the app is still running and uses the same Python version as TachyonPulse.' })
+      setProblem({ heading: 'Recording failed', text: error.message, hash: location.hash })
     } finally {
       setRecording(null)
     }
@@ -102,10 +103,11 @@ export default function App() {
           TachyonPulse
         </a>
         <RecordBar processes={processes} target={target} onTarget={(change) => setTarget((old) => ({ ...old, ...change }))} recording={recording} onRecord={record} onLive={watch} />
+        <ThemeButton />
       </header>
-      <Recordings recordings={recordings} currentId={route.view === 'recording' ? route.id : route.after} error={listError} onRetry={loadList} />
+      <Recordings recordings={recordings} processes={processes} currentId={route.view === 'recording' ? route.id : route.after} error={listError} onRetry={loadList} />
       <main ref={main}>
-        {problem?.hash === hash && <div className="error" role="alert"><strong>{problem.heading}</strong><p>{problem.text}</p>{problem.hint && <p>{problem.hint}</p>}<button onClick={() => setProblem(null)}>Dismiss</button></div>}
+        {problem?.hash === hash && <div className="error" role="alert"><strong>{problem.heading}</strong><p>{problem.text}</p><button onClick={() => setProblem(null)}>Dismiss</button></div>}
         {route.view !== 'home' && <a className="all-link" href="#/">All recordings</a>}
         {route.view === 'home' && <Home latest={recordings?.find((r) => r.blockers > 0) ?? recordings?.find((r) => r.mode === 'threads')} snapshots={snapshots} processes={processes} busy={!!recording} target={target} onRecord={record} onLive={watch} />}
         {route.view === 'recording' && <OpenRecording key={hash} id={route.id} recordings={recordings} onDelete={(id) => remove('profile', id)} />}

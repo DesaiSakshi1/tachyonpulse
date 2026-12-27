@@ -7,6 +7,8 @@ import tempfile
 from pathlib import Path
 from typing import NamedTuple
 
+import psutil
+
 SAMPLE_RATE_HZ = 1000  # one sample every millisecond
 LIGHT_RATE_HZ = 100  # costs the app less, but blocks under 40 ms can be missed (docs/BENCHMARKS.md)
 DUMP_TRIES = 3  # the target keeps running while it is read, so one read can meet a half-changed stack
@@ -24,6 +26,17 @@ type Timeline = dict[int, list[tuple[float, tuple[Frame, ...]]]]
 
 class SamplerError(RuntimeError):
     """Tachyon could not record the target process."""
+
+
+def _failure(pid: int, output: str, otherwise: str) -> SamplerError:
+    """Why Tachyon failed, in words the user can act on. An old PID from the recordings list is the usual reason."""
+    if not psutil.pid_exists(pid):
+        return SamplerError(
+            f"No program with PID {pid} is running now. A program gets a new PID each time it starts, so an old "
+            "recording shows an old PID. Choose the app from the list of running apps."
+        )
+    details = output.strip().splitlines()
+    return SamplerError(details[-1] if details else otherwise)
 
 
 def build_attach_command(
@@ -64,8 +77,7 @@ def _record(pid: int, duration: int, **options) -> str:
         cmd = build_attach_command(pid, duration, output, **options)
         result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if result.returncode != 0 or not output.exists():
-            details = (result.stderr or result.stdout).strip().splitlines()
-            raise SamplerError(details[-1] if details else f"no samples recorded from PID {pid}")
+            raise _failure(pid, result.stderr or result.stdout, f"no samples recorded from PID {pid}")
         return output.read_text(encoding="utf-8")
 
 
@@ -77,8 +89,7 @@ def dump(pid: int, async_aware: bool = False) -> str:
         result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if result.returncode == 0 and result.stdout.strip():
             return result.stdout
-    details = result.stderr.strip().splitlines()
-    raise SamplerError(details[-1] if details else f"no stacks found in PID {pid}")
+    raise _failure(pid, result.stderr, f"no stacks found in PID {pid}")
 
 
 def record_async(pid: int, duration: int) -> str:

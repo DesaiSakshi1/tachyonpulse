@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { baseName, changeTone, fieldProblem, socketUrl, parseRoute, title, formatChange, formatMs, groupBlockers, severity, stackTitle } from './lib.js'
+import { baseName, changeTone, fieldProblem, isRunning, socketUrl, parseRoute, scale, title, formatChange, formatMs, groupBlockers, severity, stackTitle } from './lib.js'
 
 test('severity changes exactly at 40 and 100 ms', () => {
   assert.deepEqual([39.9, 40, 99.9, 100].map(severity), ['low', 'medium', 'medium', 'high'])
@@ -57,4 +57,19 @@ test('a stack is named after its task or its thread', () => {
   assert.equal(stackTitle({ thread: 5, state: 'task 28', frames: [{ file: '<task>', function: 'Task-7' }] }), 'Task-7')
   assert.deepEqual(parseRoute('#/snapshot/4'), { view: 'snapshot', id: 4 })
   assert.deepEqual(parseRoute('#/health/x'), { view: 'home' })
+})
+
+test('the scale of a bar graph has round steps and always covers the largest value', () => {
+  assert.deepEqual(scale(87), [0, 20, 40, 60, 80, 100])
+  assert.deepEqual(scale(50), [0, 10, 20, 30, 40, 50])
+  for (const largest of [0.3, 20.1, 99.9, 118.7, 4012]) {
+    const levels = scale(largest)
+    assert.ok(levels.at(-1) >= largest && levels.length <= 6, `${largest}: ${levels}`)
+  }
+})
+
+test('a recording is only marked as running when the PID still belongs to the same app', () => {
+  const processes = [{ pid: 7, name: 'shop' }]
+  const running = [{ pid: 7, name: 'shop' }, { pid: 7, name: 'other' }, { pid: 8, name: 'shop' }, { pid: 7, name: '' }]
+  assert.deepEqual(running.map((r) => isRunning(r, processes)), [true, false, false, true])
 })

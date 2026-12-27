@@ -25,6 +25,13 @@ export const baseName = (path) => path.split(/[\\/]/).pop()
 
 export const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`
 
+// Round values for the scale of a graph, from 0 to just above the largest value: 87 -> [0, 20, 40, 60, 80, 100]
+export function scale(largest) {
+  const size = 10 ** Math.floor(Math.log10(largest / 5))
+  const step = size * [1, 2, 5, 10].find((n) => largest / (n * size) <= 5)
+  return Array.from({ length: Math.ceil(largest / step) + 1 }, (_, n) => n * step)
+}
+
 // 49.04 -> "49 ms", 4012 -> "4.01 s"
 export const formatMs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${Math.round(ms * 10) / 10} ms`)
 
@@ -74,6 +81,10 @@ export function socketUrl(page, path, options) {
 
 // What to call a recording. Recordings made before names were saved only have a PID.
 export const title = (recording) => recording.name || `PID ${recording.pid}`
+
+// The name must match too, because the system gives the PID of a closed app to another program.
+export const isRunning = (recording, processes) =>
+  processes.some((p) => p.pid === recording.pid && (!recording.name || p.name === recording.name))
 
 export const when = (recording, dateStyle = 'medium') =>
   new Date(recording.created_at).toLocaleString([], { dateStyle, timeStyle: 'short' })

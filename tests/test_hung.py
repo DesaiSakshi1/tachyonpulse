@@ -109,7 +109,7 @@ def test_snapshot_is_saved_listed_and_deleted(client, fake_dump):
 def test_snapshot_of_a_missing_process_explains_why(client):
     response = client.post("/api/snapshots", json={"pid": 999_999})
     assert response.status_code == 422
-    assert "does not exist" in response.json()["detail"]
+    assert "No program with PID 999999 is running now" in response.json()["detail"]
 
 
 def test_watch_sends_checks_and_the_snapshot_over_a_websocket(client, monkeypatch, fake_dump):
