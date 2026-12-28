@@ -76,3 +76,5 @@ flowchart LR
 - The exact detector misses a block that is still running when the recording ends.
 - The exact detector sees `async def` code only, and cannot enter an app started with remote debugging switched off.
 - Times are wall-clock: a sleeping thread also gets a wide bar.
+- Wall-clock times grow when other programs use the processor. `recorder.py` measures the load of the whole computer while it
+  samples. From 60% on, the dashboard, the PDF and the command line show a warning.

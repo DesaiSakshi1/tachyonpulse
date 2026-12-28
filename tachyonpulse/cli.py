@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 from tachyonpulse import blocker, diff, folded, hung, report, storage
-from tachyonpulse.recorder import DEFAULT_SECONDS, record
+from tachyonpulse.recorder import DEFAULT_SECONDS, busy_warning, record
 from tachyonpulse.sampler import SamplerError, build_attach_command
 
 DEFAULT_PORT = 8000
@@ -178,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"Saved profile {profile_id}")
     profile = storage.get_profile(profile_id)
+    if warning := busy_warning(profile):
+        print(f"Warning: {warning}")
     print_top(profile, SUMMARY_LIMIT)
     if not args.async_aware:
         print_blockers(profile)

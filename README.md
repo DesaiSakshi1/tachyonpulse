@@ -98,6 +98,7 @@ python -m pytest
 python -m ruff check .           # PEP 8 style and common bugs
 python -m ruff format --check .  # same layout everywhere
 python -m benchmarks.overhead
+python -m benchmarks.busy_computer PID  # needs target_app running
 ```
 
 Product report: [PDF](docs/TachyonPulse_Product_Report.pdf) or [Markdown](docs/PRODUCT_REPORT.md).

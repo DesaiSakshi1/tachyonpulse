@@ -46,6 +46,7 @@ NEW_PROFILE_COLUMNS = {
     "name": "TEXT NOT NULL DEFAULT ''",
     "kinds": "TEXT NOT NULL DEFAULT '{}'",
     "detector": "TEXT NOT NULL DEFAULT 'samples'",
+    "computer_busy": "REAL",  # percent; empty when it was not measured
 }
 
 
@@ -81,12 +82,13 @@ def save_profile(
     name: str = "",
     kinds: dict[str, str] | None = None,
     detector: str = "samples",
+    computer_busy: float | None = None,
 ) -> int:
     """Save one profile with its blockers in a single transaction. Returns the new profile id."""
     with closing(connect()) as db, db:  # `db` as context manager = commit, or roll back on error
         profile_id = db.execute(
-            "INSERT INTO profiles (created_at, pid, duration, mode, folded, name, kinds, detector)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO profiles (created_at, pid, duration, mode, folded, name, kinds, detector, computer_busy)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 _now(),
                 pid,
@@ -96,6 +98,7 @@ def save_profile(
                 name,
                 json.dumps(kinds or {}),
                 detector,
+                computer_busy,
             ),
         ).lastrowid
         db.executemany(

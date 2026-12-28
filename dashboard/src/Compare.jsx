@@ -73,6 +73,9 @@ export default function Compare({ before, after }) {
         {worst && <>{name(worst)} went up the most, {formatChange(worst.change_pct)}. </>}
         {changeTone(waiting) !== 'other' && <>The event loop spent {waiting > 0 ? 'more' : 'less'} of its time free, {formatChange(waiting)}.</>}
       </p>
+      {[['Before', result.before], ['After', result.after]].map(([part, side]) => side.warning && (
+        <p key={part} className="caution"><strong>{part}: read the times with care.</strong> {side.warning}</p>
+      ))}
       <div className="workspace compare">
         <section className="stage" aria-label="Where it changed">
           <div className="toolbar">

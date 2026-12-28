@@ -89,6 +89,15 @@ def test_blocker_must_belong_to_a_saved_profile():
         )
 
 
+@pytest.mark.parametrize(("busy", "warned"), [(None, False), (59.0, False), (60.0, True), (100.0, True)])
+def test_times_from_a_busy_computer_come_with_a_warning(client, busy, warned):
+    profile_id = storage.save_profile(1, 5, "threads", "a 1", computer_busy=busy)
+    warning = client.get(f"/api/profiles/{profile_id}").json()["warning"]
+    assert (f"{busy:.0f}% busy" in warning) if warned else warning == ""
+    compared = client.get(f"/api/diff?before={profile_id}&after={profile_id}").json()
+    assert compared["before"]["warning"] == warning
+
+
 def test_database_from_an_older_version_is_upgraded_without_losing_recordings(tmp_path, monkeypatch):
     path = tmp_path / "old.db"
     with closing(sqlite3.connect(path)) as db, db:
@@ -97,6 +106,7 @@ def test_database_from_an_older_version_is_upgraded_without_losing_recordings(tm
     monkeypatch.setenv("TACHYONPULSE_DB", str(path))
     profile = storage.get_profile(1)
     assert (profile["pid"], profile["name"], profile["kinds"]) == (42, "", {})
+    assert profile["computer_busy"] is None
     new = storage.save_profile(7, 5, "threads", "a 1", name="shop.py", kinds={"a": "own"})
     assert [row["name"] for row in storage.list_profiles()] == ["shop.py", ""]
     assert storage.get_profile(new)["kinds"] == {"a": "own"}

@@ -103,3 +103,26 @@ hidden inside the noise, so this run neither proves nor disproves the 2% goal. A
 a control gave a mean drop of 3.41% (standard error 1.63).
 
 The laptop was on battery (27%), in Balanced mode, with about 20% of the CPU used by other programs.
+
+## 3. A busy computer makes good code look slow
+
+**Question.** Do other programs change the block times that TachyonPulse shows?
+
+**Method.** `python -m benchmarks.busy_computer PID` records the demo app for 3 seconds while 0, 2, 4, 6 or 8 other programs
+keep the processor busy. The laptop has 4 cores and 8 threads. Two rounds, 27 Dec 2026. The code of the app never changed.
+Each cell is the median block of round 1 / round 2, in ms.
+
+| Other programs | Computer busy | `cpu()`, calculation | `json_heavy()`, JSON | `blocking()`, sleep |
+|---|---|---|---|---|
+| 0 | 23% / 40% | 26.7 / 28.8 | 31.4 / 36.9 | 49.0 / 49.0 |
+| 2 | 45% / 67% | 28.0 / 40.7 | 31.6 / 38.2 | 49.2 / 49.0 |
+| 4 | 65% / 79% | 35.2 / 51.8 | 37.1 / 46.5 | 48.4 / 49.0 |
+| 6 | 91% / 96% | 54.3 / 60.3 | 47.1 / 52.5 | 48.9 / 49.3 |
+| 8 | 100% / 100% | 52.0 / 54.9 | 37.6 / 46.0 | 38.4 / 33.4 |
+
+**Result.** Up to 45% busy, the calculation changed little. At 65% and 67% it looked 32% and 41% slower, and above 90% about twice as
+slow. The sleep needs no processor, so it stayed the same. At 100% it even looked shorter, probably because the profiler itself had to wait
+and missed samples. So the warning starts at 60%.
+
+**Limits.** One laptop, two rounds, short recordings. The load is an average, so a short peak can be missed. It counts all programs
+together, including the app that is recorded.

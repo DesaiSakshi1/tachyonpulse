@@ -45,6 +45,7 @@ export default function Recording({ recording, recordings, onDelete }) {
         </div>
       </header>
       <Finding recording={recording} rows={rows} />
+      {recording.warning && <p className="caution"><strong>Read the times with care.</strong> {recording.warning}</p>}
       {rows.length > 0 && <Timeline blockers={recording.blockers} seconds={recording.duration} current={block} onPick={(key) => setBlock(key === block ? null : key)} />}
       <Workspace tree={recording.tree} kinds={recording.kinds} rows={rows} source={recording.source} mode={recording.mode} block={block} onBlock={setBlock} />
     </article>

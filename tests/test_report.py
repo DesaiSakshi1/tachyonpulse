@@ -105,6 +105,10 @@ def test_very_deep_calls_and_many_findings_still_fit():
         ({"blockers": [{**BLOCK, "start_ms": 9000.0}]}, "Executive summary"),  # a block after the planned end
         ({"detector": "light"}, "about 100 samples a second"),
         ({"detector": "monitoring"}, "probe ran inside it"),
+        ({"computer_busy": 91.0}, "This computer was 91% busy"),
+        ({"computer_busy": 91.0, "blockers": []}, "This computer was 91% busy"),
+        ({"computer_busy": 12.0}, "12% busy on average"),
+        ({}, "Not measured"),
     ],
 )
 def test_report_for_other_recordings(changes, expected):

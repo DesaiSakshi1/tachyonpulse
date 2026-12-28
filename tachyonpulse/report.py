@@ -14,7 +14,7 @@ from reportlab.lib.colors import black, white
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import Flowable, KeepTogether, NextPageTemplate, PageBreak, Paragraph, Spacer
 
-from tachyonpulse import blocker, folded, sampler, sources
+from tachyonpulse import blocker, folded, recorder, sampler, sources
 from tachyonpulse import report_design as design
 from tachyonpulse.folded import Stacks
 from tachyonpulse.report_design import BODY, BOLD, EMPTY, H2, H3, HAIR, NOTE, SANS, SMALL, SOLID, STRIPED, plain, safe
@@ -192,12 +192,14 @@ def _contents(facts: list[tuple[str, str]]) -> list:
 def _summary(profile: dict, findings: list[dict], busy: float | None) -> list:
     title, seconds = "Executive summary", profile["duration"]
     name = safe(profile["name"] or f"Process {profile['pid']}")
+    warning = recorder.busy_warning(profile)
+    caution = [design.panel([Paragraph("Read the times with care", H3), Paragraph(warning, BODY)])] if warning else []
     working = "" if busy is None else f" The event loop was working {busy:.0f}% of the time and waiting for the rest."
     if profile["mode"] == "async":
         return design.heading(title, "This recording shows which task was waiting for which.") + [Paragraph(
             "It follows asyncio tasks along their full await chains. This view does not measure blocking lines. Record "
             "the application again in the Threads view to find them.", BODY,
-        )]  # fmt: skip
+        ), *caution]  # fmt: skip
     if not findings:
         return design.heading(title, "Nothing blocked the event loop. The application could always answer.") + [
             design.figures([("0", "blocks found"), (f"{seconds} s", "recorded")], strong=True),
@@ -206,6 +208,7 @@ def _summary(profile: dict, findings: list[dict], busy: float | None) -> list:
                 f"{blocker.DEFAULT_THRESHOLD_MS} ms.{working} No action is needed for the time that was recorded. "
                 "Record again under normal load before you decide that the application has no problem.", BODY,
             ),
+            *caution,
         ]  # fmt: skip
     count, total, worst = len(profile["blockers"]), sum(f["total"] for f in findings), findings[0]
     share = min(100, total / seconds / 10)
@@ -239,6 +242,7 @@ def _summary(profile: dict, findings: list[dict], busy: float | None) -> list:
             ("Cause", f"Slow work inside code that should never wait. All of it comes from {lines} of code."),
             ("What a fix can win", f"Up to {_ms(total)} in every {seconds} s like these, free to serve other users."),
         ]),
+        *caution,
         Paragraph("Findings in order of priority", H2),
         design.table(rows, (0.07, 0.32, 0.31, 0.13, 0.17), (3,)),
         design.panel([
@@ -366,6 +370,8 @@ def _method(profile: dict, samples: int, threads: int) -> list:
         limits.append("Light recordings take fewer samples and can miss blocks shorter than 40 ms.")
     if profile["mode"] == "async":
         limits = limits[:1]
+    load = profile["computer_busy"]
+    load = "Not measured" if load is None else f"{load:.0f}% busy on average, with all programs together"
     scale = [["Priority", "Longest block", "Meaning"]]
     scale += [[_priority(least), length, meaning] for _name, least, _fill, length, meaning in RATINGS]
     return [
@@ -374,6 +380,7 @@ def _method(profile: dict, samples: int, threads: int) -> list:
             ("Method", method),
             ("Data", f"{_count(samples, 'sample')} from {_count(threads, 'thread')}"),
             ("Changes to the application", changes),
+            ("Load of the computer", load),
         ]),
         KeepTogether([Paragraph("Limits", H2)] + [Paragraph(text, BODY, bulletText="\u2022") for text in limits]),
         KeepTogether([Paragraph("Priority scale", H2), design.table(scale, (0.18, 0.24, 0.58))]),

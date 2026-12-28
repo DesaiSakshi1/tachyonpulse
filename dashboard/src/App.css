@@ -148,6 +148,7 @@ main { min-width: 0; overflow-y: auto; padding: 20px 24px 40px; scrollbar-gutter
 .head-actions select { max-width: 190px; }
 .finding { margin-top: 14px; max-width: 110ch; font-size: 16px; text-wrap: pretty; }
 .finding strong[class] { color: var(--tone); }
+.caution { max-width: 110ch; margin-top: 12px; padding: 9px 12px; border: 1px solid var(--medium); border-radius: 6px; background: color-mix(in srgb, var(--medium) 8%, var(--surface)); }
 .finding code { font-size: 14.5px; }
 
 /* Start page */
@@ -202,6 +203,18 @@ main { min-width: 0; overflow-y: auto; padding: 20px 24px 40px; scrollbar-gutter
 [data-chart='bars'] .strip button span { bottom: 0; width: 72%; height: auto; border-radius: 2px 2px 0 0; translate: -50% 0; box-shadow: none; }
 [data-chart='bars'] .strip [aria-pressed='true'] span { outline: 2px solid var(--text); outline-offset: 1px; }
 .strip-note { margin-top: 4px; font-size: 12.5px; }
+
+/* A timeline on the whole screen */
+.full-screen { display: inline-flex; align-items: center; gap: 6px; height: 28px; }
+.timeline:fullscreen { display: flex; flex-direction: column; margin: 0; padding: clamp(16px, 4vmin, 48px); background: var(--canvas); }
+.timeline:fullscreen .timeline-head { gap: 10px 20px; margin-bottom: 24px; font-size: 18px; }
+.timeline:fullscreen .timeline-head p { font-size: clamp(13px, 1.1vw, 20px); }
+.timeline:fullscreen .timeline-head button { height: 38px; font-size: 16px; }
+.timeline:fullscreen h2 { font-size: clamp(20px, 2vw, 34px); }
+.timeline:fullscreen :is(.plot, .strip) { flex: 1; min-height: 0; height: auto; }
+.timeline:fullscreen :is(.level, .limit, .ticks span) { font-size: 14px; }
+.timeline:fullscreen .strip-note { margin-top: 12px; font-size: 16px; }
+.timeline:fullscreen .on-page { display: none; }
 
 /* Workspace */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }

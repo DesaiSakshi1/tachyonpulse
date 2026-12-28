@@ -18,7 +18,7 @@ BLOCK = {
     "start_ms": 0,
     "duration_ms": 30,
 }
-WINDOW = Capture("tid:1;app.py:main:3;app.py:slow:9 30\ntid:1;app.py:main:3 10", [BLOCK], {"app.py:slow": "own"})
+WINDOW = Capture("tid:1;app.py:main:3;app.py:slow:9 30\ntid:1;app.py:main:3 10", [BLOCK], {"app.py:slow": "own"}, 5.0)
 
 
 @pytest.fixture

@@ -54,7 +54,14 @@ def get_profile(profile_id: int) -> dict:
         raise HTTPException(404, "Profile not found")
     stacks = folded.parse(profile.pop("folded"))
     source = {f"{b['file']}:{b['line']}": sources.around(b) for b in profile["blockers"]}
-    return {**profile, "source": source, "top": folded.top_functions(stacks), "tree": folded.to_tree(stacks)}
+    warning = recorder.busy_warning(profile)
+    return {
+        **profile,
+        "warning": warning,
+        "source": source,
+        "top": folded.top_functions(stacks),
+        "tree": folded.to_tree(stacks),
+    }
 
 
 @app.get("/api/profiles/{profile_id}/report")
@@ -75,7 +82,8 @@ def delete_profile(profile_id: int) -> None:
 
 
 def _summary(profile: dict) -> dict:
-    return {key: profile[key] for key in ("id", "pid", "name", "created_at", "duration", "mode")}
+    shown = {key: profile[key] for key in ("id", "pid", "name", "created_at", "duration", "mode")}
+    return shown | {"warning": recorder.busy_warning(profile)}
 
 
 @app.get("/api/diff")
