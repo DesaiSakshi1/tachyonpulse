@@ -752,9 +752,17 @@ own file, `report_design.py`. The product report uses the same file, so both loo
 **Safety.** Names and code come from an unknown program. ReportLab reads tags like `<b>` in text, so I escape every name. Very long
 names are cut. Letters the PDF font does not have are written as codes.
 
+**Full screen for a meeting.** The Full screen button shows only the graph on the whole screen. No new tab opens. The exit button or the
+Esc key brings the normal page back.
+
 **A problem I found while using it.** I typed the PID of a recording from the day before and got "process does not exist". The list
 on the left shows old recordings, but it looked like a list of running apps. Now each row says *running* or *closed*, and the error
 explains what to do.
+
+**Was the code slow, or was the laptop busy?** Programs share the processor. When other programs use it, our code has to wait for its
+turn and looks slow, although nothing is wrong with it. I measured this: the same calculation took 27 ms on a quiet laptop and 54 ms when
+the laptop was 91% busy. So TachyonPulse now saves how busy the computer was during each recording. From 60% on it shows a warning
+on the recording page, on the compare page, in the PDF and in the command line.
 
 **Two graphs for the same data.** The graph with dots on thin lines is called a **lollipop chart**. Some people read a normal bar
 graph more easily, so a switch above the graph shows the same blocks as bars, with a scale in milliseconds. The live view has the same
@@ -1024,6 +1032,20 @@ A test builds a report with all three priorities, reads the drawing commands of 
 **76. Why can an old PID not be recorded again?**
 The system gives a program a new number each time it starts. When the program ends, its number is free and can go to another program.
 That is why the list also compares the name before it says "running".
+
+**77. How do you know that a slow result is not caused by the laptop?**
+TachyonPulse measures the processor use of the whole computer while it records, with the psutil library. From 60% on it warns that the
+times can be too long.
+
+**78. Why 60%?**
+I measured it. Below 45% the times changed little. At about 65% a calculation looked a third slower, and above 90% twice as slow.
+
+**79. Why did the sleep not get slower on a busy laptop?**
+`time.sleep(0.05)` only waits for the clock. It does not need the processor, so other programs do not disturb it.
+
+**80. How does the full screen button work?**
+It uses the Fullscreen API of the browser. `requestFullscreen()` makes one part of the page fill the screen and `exitFullscreen()` closes
+it. The page is not loaded again, so nothing is lost.
 
 # Current status
 

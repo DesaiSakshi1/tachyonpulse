@@ -157,5 +157,10 @@ No work on 15 to 17 Dec.
 - `docs/PRODUCT_REPORT.md` replaces the old final report. `tools/build_report.py` makes its PDF with the same design.
 - New demo video with the light mode, the bar graph and the PDF report. 126 Python tests, 18 dashboard tests.
 
+- Warning for a busy computer: every recording saves how busy the processor was. From 60% on, the recording page, the compare page,
+  the PDF and the command line say that the times can be too long. The limit comes from a measurement (docs/BENCHMARKS.md, part 3).
+- Full screen button on both timelines, to show only the graph in a meeting. It stays on the same page. The exit button or Esc closes it.
+- Now 134 Python tests, 18 dashboard tests.
+
 **Next**
 - Try TachyonPulse on other real open source apps.

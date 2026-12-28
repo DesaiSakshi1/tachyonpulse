@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import ChartSwitch from './ChartSwitch.jsx'
+import FullScreenButton from './FullScreenButton.jsx'
 import { formatMs, groupBlockers, severity, socketUrl } from './lib.js'
 import { loopBusy } from './profile.js'
 import { useChart } from './useChart.js'
@@ -66,6 +67,7 @@ export default function Live({ pid, name, mode }) {
                 <h2 id="live-title">How busy the event loop was</h2>
                 <p className="mono"><strong>{(shown.busy ?? 0).toFixed(0)}%</strong> in window {shown.window}</p>
                 <ChartSwitch chart={chart} onChange={setChart} />
+                <FullScreenButton />
               </div>
               <div className="strip">
                 {bars && [0, 50, 100].map((busy) => <i key={busy} className="level mono" style={{ bottom: `${busy}%` }}>{busy}%</i>)}
@@ -83,7 +85,7 @@ export default function Live({ pid, name, mode }) {
                   </button>
                 ))}
               </div>
-              <p className="muted strip-note">One {bars ? 'bar' : 'point'} for every 2 seconds. Red and amber {bars ? 'bars' : 'points'} had a block. Click one to look at it.</p>
+              <p className="muted strip-note">One {bars ? 'bar' : 'point'} for every 2 seconds. Red and amber {bars ? 'bars' : 'points'} had a block. <span className="on-page">Click one to look at it.</span></p>
             </section>
           )}
           <Workspace tree={shown.tree} kinds={shown.kinds} rows={rows} mode={mode} block={block} onBlock={setBlock} />

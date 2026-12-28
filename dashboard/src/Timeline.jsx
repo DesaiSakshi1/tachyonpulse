@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ChartSwitch from './ChartSwitch.jsx'
+import FullScreenButton from './FullScreenButton.jsx'
 import { baseName, blockerKey, formatMs, scale, severity } from './lib.js'
 import { useChart } from './useChart.js'
 
@@ -44,6 +45,7 @@ export default function Timeline({ blockers, seconds, current, onPick }) {
         <h2 id="timeline-title">When the event loop was blocked</h2>
         <p className="mono"><strong>{formatMs(here.duration_ms)}</strong> in {place}, at {(here.start_ms / 1000).toFixed(2)} s</p>
         <ChartSwitch chart={chart} onChange={setChart} />
+        <FullScreenButton />
       </div>
       <div
         className="plot" role="slider" tabIndex="0" aria-label="Blocks in time order" aria-valuemin="1" aria-valuemax={blocks.length}
@@ -62,7 +64,7 @@ export default function Timeline({ blockers, seconds, current, onPick }) {
         ))}
       </div>
       <div className="ticks mono" aria-hidden="true">{ticks.map((t) => <span key={t} style={{ left: `${(100000 * t) / end}%` }}>{t} s</span>)}</div>
-      <p className="muted strip-note">{bars ? 'Each bar is one block. A taller bar means it was blocked for longer. Click a bar' : 'Higher means it was blocked for longer. Click a light'} to see its line of code.</p>
+      <p className="muted strip-note">{bars ? 'Each bar is one block. A taller bar means it was blocked for longer.' : 'Higher means it was blocked for longer.'} <span className="on-page">Click a {bars ? 'bar' : 'light'} to see its line of code.</span></p>
     </section>
   )
 }
