@@ -59,6 +59,13 @@ def test_top_prints_saved_profile(capsys):
     assert "app.py:slow" in capsys.readouterr().out
 
 
+def test_blockers_says_when_the_app_was_not_used(capsys):
+    loop = "tid:1;base_events.py:BaseEventLoop.run_forever:600"
+    profile_id = storage.save_profile(42, 5, "threads", f"{loop};selectors.py:EpollSelector.select:4 900")
+    assert cli.main(["blockers", str(profile_id)]) == 0
+    assert "almost nothing" in capsys.readouterr().out
+
+
 def test_serve_listens_only_on_this_computer_unless_told_otherwise():
     assert cli.build_parser().parse_args(["serve"]).host == "127.0.0.1"
     assert cli.build_parser().parse_args(["serve", "--host", "0.0.0.0"]).host == "0.0.0.0"

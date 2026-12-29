@@ -25,6 +25,8 @@ FOLDED = "\n".join(
         "tid:1;app.py:main:3;events.py:Handle._run:9;app.py:tiny:70 10",
     ]
 )
+LOOP = "tid:1;base_events.py:BaseEventLoop.run_forever:600"
+WAIT, WORK = f"{LOOP};selectors.py:EpollSelector.select:4", f"{LOOP};app.py:fast:5"
 KINDS = {"app.py:main": "own", "app.py:blocking": "own", "app.py:tiny": "own", "events.py:Handle._run": "python"}
 
 
@@ -109,6 +111,8 @@ def test_very_deep_calls_and_many_findings_still_fit():
         ({"computer_busy": 91.0, "blockers": []}, "This computer was 91% busy"),
         ({"computer_busy": 12.0}, "12% busy on average"),
         ({}, "Not measured"),
+        ({"blockers": [], "folded": f"{WAIT} 995\n{WORK} 5"}, "was hardly used"),
+        ({"blockers": [], "folded": f"{WAIT} 990\n{WORK} 10"}, "Nothing blocked the event loop"),
     ],
 )
 def test_report_for_other_recordings(changes, expected):

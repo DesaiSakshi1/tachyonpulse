@@ -23,6 +23,8 @@ def print_top(profile: dict, limit: int) -> None:
 def print_blockers(profile: dict) -> None:
     if not profile["blockers"]:
         print("No event-loop blockers found.")
+        if folded.is_idle(folded.parse(profile["folded"])):
+            print("The app did almost nothing during this recording. Use it while it records, and record it again.")
     for b in profile["blockers"]:
         print(f"{b['duration_ms']:>7} ms  {b['coroutine']}() blocked at {b['file']}:{b['line']}  {b['code']}")
 

@@ -14,7 +14,7 @@
 
 TachyonPulse shows which line of code makes a running web application slow.
 
-| 20 of 20 | 0 | 152 | 0.5% |
+| 20 of 20 | 0 | 157 | 0.5% |
 |---|---|---|---|
 | hidden 50 ms stalls found in testing | restarts or code changes needed | automatic tests on every change | slowdown in light mode on Windows (2.4% on Linux) |
 
@@ -125,7 +125,7 @@ Every change is tested automatically.
 
 | Check | Result |
 |---|---|
-| Python tests | 134 passed, about 96% of the code covered |
+| Python tests | 139 passed, about 96% of the code covered |
 | Dashboard tests | 18 passed |
 | Code style | No problems found |
 | Docker on Linux | Both containers are built, a recording is made and a snapshot is taken |
@@ -158,6 +158,7 @@ What to know before using it, and what comes next.
 - Two blocks of the same function less than 1 ms apart are counted as one.
 - It supports the standard asyncio event loop, not uvloop.
 - Normal mode slows a fully busy application by about 10%. Light mode is meant for live systems.
+- Slow code is found only if it runs. If the application was hardly used while recording, the result says so.
 - On a busy computer, calculations look slower than they are. From 60% processor use the results come with a warning.
 - It was tested on a demo application, not yet on a large production system.
 

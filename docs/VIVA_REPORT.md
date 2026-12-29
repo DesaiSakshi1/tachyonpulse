@@ -759,6 +759,10 @@ Esc key brings the normal page back.
 on the left shows old recordings, but it looked like a list of running apps. Now each row says *running* or *closed*, and the error
 explains what to do.
 
+**"No blocks" can be false good news.** If nobody uses the app while it is recorded, the slow code never runs, so nothing is found. Before,
+the page said "Nothing blocked the event loop". Now it says that the app did almost nothing and asks to record again. An unused
+app works only 0.1 to 0.3% of the time, so the limit is 1%.
+
 **Was the code slow, or was the laptop busy?** Programs share the processor. When other programs use it, our code has to wait for its
 turn and looks slow, although nothing is wrong with it. I measured this: the same calculation took 27 ms on a quiet laptop and 54 ms when
 the laptop was 91% busy. So TachyonPulse now saves how busy the computer was during each recording. From 60% on it shows a warning
@@ -1046,6 +1050,13 @@ I measured it. Below 45% the times changed little. At about 65% a calculation lo
 **80. How does the full screen button work?**
 It uses the Fullscreen API of the browser. `requestFullscreen()` makes one part of the page fill the screen and `exitFullscreen()` closes
 it. The page is not loaded again, so nothing is lost.
+
+**81. If TachyonPulse finds no blocks, is the app fast?**
+Only for the code that ran in those seconds. If the app was hardly used, the result says so and asks for a new recording.
+
+**82. How do you know that nobody used the app?**
+Every sample shows where the event loop is. If it is in the waiting function (`select` or `_poll`) more than 99% of the time, the app had
+almost nothing to do.
 
 # Current status
 

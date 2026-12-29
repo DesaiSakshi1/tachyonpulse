@@ -98,6 +98,14 @@ def test_times_from_a_busy_computer_come_with_a_warning(client, busy, warned):
     assert compared["before"]["warning"] == warning
 
 
+@pytest.mark.parametrize(("working", "idle"), [(5, True), (10, False)])
+def test_a_recording_of_an_unused_app_is_marked_as_idle(client, working, idle):
+    loop = "tid:1;base_events.py:BaseEventLoop.run_forever:600"
+    stacks = f"{loop};selectors.py:EpollSelector.select:4 {1000 - working}\n{loop};app.py:fast:5 {working}"
+    profile_id = storage.save_profile(1, 5, "threads", stacks)
+    assert client.get(f"/api/profiles/{profile_id}").json()["idle"] is idle
+
+
 def test_database_from_an_older_version_is_upgraded_without_losing_recordings(tmp_path, monkeypatch):
     path = tmp_path / "old.db"
     with closing(sqlite3.connect(path)) as db, db:

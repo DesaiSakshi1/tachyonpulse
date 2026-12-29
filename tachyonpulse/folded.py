@@ -7,6 +7,9 @@ from pathlib import PureWindowsPath
 from tachyonpulse.sampler import Frame, Timeline
 
 TOP_LIMIT = 15  # rows in the busiest-functions table
+WAITING = re.compile(r"windows_events\.py:IocpProactor\.(_poll|select)|selectors\.py:\w+\.select")
+LOOP = "base_events.py:BaseEventLoop.run_forever"
+IDLE_PERCENT = 1  # an unused app measured 0.1 to 0.3, one slow request a second 5.5
 
 type Stacks = Counter[tuple[str, ...]]  # {(outermost frame, ..., innermost frame): samples}
 
@@ -94,3 +97,20 @@ def to_tree(stacks: Stacks) -> dict:
         node["children"] = list(node["children"].values())
         pending.extend(node["children"])
     return root
+
+
+def loop_busy(stacks: Stacks) -> float | None:
+    """How much of its time the event loop was working, 0 to 100. None when the recording shows no event loop."""
+    total = waiting = 0
+    for stack, count in stacks.items():
+        names = [function_name(frame) for frame in stack]
+        if LOOP in names:
+            total += count
+            waiting += count * any(WAITING.fullmatch(name) for name in names)
+    return 100 * (total - waiting) / total if total else None
+
+
+def is_idle(stacks: Stacks) -> bool:
+    """Whether the event loop did almost nothing, so finding no blocks proves little."""
+    busy = loop_busy(stacks)
+    return busy is not None and busy < IDLE_PERCENT

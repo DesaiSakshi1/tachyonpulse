@@ -24,8 +24,6 @@ COVER_BARS = 110
 MIN_SHARE = 0.002  # bars under 0.2% of the width cannot be seen, so they are left out
 MAX_DEPTH = 40  # shortcut: deeper calls do not fit on one page; split the chart if a report ever needs them
 # Functions in which an event loop only waits for work. The dashboard uses the same rule (profile.js).
-WAITING = re.compile(r"windows_events\.py:IocpProactor\.(_poll|select)|selectors\.py:\w+\.select")
-LOOP = "base_events.py:BaseEventLoop.run_forever"
 
 # The same limits as the dashboard (lib.js). 100 ms is what asyncio's debug mode calls a slow callback.
 RATINGS = (
@@ -73,10 +71,10 @@ def _working_stacks(stacks: Stacks, kinds: dict[str, str]) -> Stacks:
     """Keep what the event loop worked on: no waiting, no other threads (they may only be sleeping) and, when it is
     known whose code is whose, only the user's own code. Without an event loop every thread stays."""
     small: Stacks = Counter()
-    loops = {stack[0] for stack in stacks if any(folded.function_name(frame) == LOOP for frame in stack)}
+    loops = {stack[0] for stack in stacks if any(folded.function_name(frame) == folded.LOOP for frame in stack)}
     for stack, count in stacks.items():
         names = [folded.function_name(frame) for frame in stack]
-        if (loops and stack[0] not in loops) or any(WAITING.fullmatch(name) for name in names):
+        if (loops and stack[0] not in loops) or any(folded.WAITING.fullmatch(name) for name in names):
             continue
         if "own" in kinds.values():
             stack = tuple(
@@ -84,17 +82,6 @@ def _working_stacks(stacks: Stacks, kinds: dict[str, str]) -> Stacks:
             )
         small[stack] += count
     return small
-
-
-def _loop_busy(stacks: Stacks) -> float | None:
-    """How much of its time the event loop was working, 0 to 100. None when the recording shows no event loop."""
-    total = waiting = 0
-    for stack, count in stacks.items():
-        names = [folded.function_name(frame) for frame in stack]
-        if LOOP in names:
-            total += count
-            waiting += count * any(WAITING.fullmatch(name) for name in names)
-    return 100 * (total - waiting) / total if total else None
 
 
 def _group(blocks: list[dict]) -> list[dict]:
@@ -200,6 +187,15 @@ def _summary(profile: dict, findings: list[dict], busy: float | None) -> list:
             "It follows asyncio tasks along their full await chains. This view does not measure blocking lines. Record "
             "the application again in the Threads view to find them.", BODY,
         ), *caution]  # fmt: skip
+    if not findings and busy is not None and busy < folded.IDLE_PERCENT:
+        return design.heading(title, "The application was hardly used, so it cannot be rated.") + [
+            design.figures([("<1%", "of the time working"), (f"{seconds} s", "recorded")], strong=True),
+            Paragraph(
+                f"The event loop of <b>{name}</b> had almost no work to do. Slow code that did not run cannot be "
+                "found. Use the application while it records, and record it again.", BODY,
+            ),
+            *caution,
+        ]  # fmt: skip
     if not findings:
         return design.heading(title, "Nothing blocked the event loop. The application could always answer.") + [
             design.figures([("0", "blocks found"), (f"{seconds} s", "recorded")], strong=True),
@@ -406,7 +402,7 @@ def build(profile: dict) -> bytes:
     elif findings:
         result = f"{_count(len(findings), 'finding')}, highest priority: {_rating(findings[0]['longest'])[0]}"
     else:
-        result = "No blocking found"
+        result = "Not rated: hardly used" if folded.is_idle(stacks) else "No blocking found"
     levels = _levels(profile["blockers"], profile["duration"])
     front = [("Result", result), ("Recorded", f"{recorded:%d %B %Y, %H:%M}"),
              ("Length", _count(profile["duration"], "second"))]  # fmt: skip
@@ -425,7 +421,7 @@ def build(profile: dict) -> bytes:
     )  # fmt: skip
     document.multiBuild([
         NextPageTemplate("page"), PageBreak(), *_contents(facts), PageBreak(),
-        *_summary(profile, findings, _loop_busy(stacks)), PageBreak(),
+        *_summary(profile, findings, folded.loop_busy(stacks)), PageBreak(),
         *_findings(profile, findings), PageBreak(),
         *_work(profile, _working_stacks(stacks, profile["kinds"])), PageBreak(),
         *(_plan(findings) + [PageBreak()] if findings else []),

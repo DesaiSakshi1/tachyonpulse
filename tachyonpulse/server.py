@@ -58,6 +58,7 @@ def get_profile(profile_id: int) -> dict:
     return {
         **profile,
         "warning": warning,
+        "idle": folded.is_idle(stacks),
         "source": source,
         "top": folded.top_functions(stacks),
         "tree": folded.to_tree(stacks),

@@ -8,6 +8,9 @@ import Workspace from './Workspace.jsx'
 // The answer first, in one sentence. The rest of the page is the evidence.
 function Finding({ recording, rows }) {
   if (recording.mode === 'async') return <p className="finding">Tasks with their full await chains. Blocking lines are only found in the Threads view.</p>
+  if (!rows.length && recording.idle) {
+    return <p className="finding"><strong>The app did almost nothing during this recording</strong>, so slow code had no chance to show up. Use the app while it records, and record it again.</p>
+  }
   const busy = loopBusy(recording.tree)
   const working = busy !== null && ` It was working ${busy.toFixed(0)}% of the time and waiting for the rest.`
   if (!rows.length) return <p className="finding"><strong>Nothing blocked the event loop</strong> for more than 20 ms.{working}</p>

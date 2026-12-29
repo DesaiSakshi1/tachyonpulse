@@ -162,5 +162,13 @@ No work on 15 to 17 Dec.
 - Full screen button on both timelines, to show only the graph in a meeting. It stays on the same page. The exit button or Esc closes it.
 - Now 134 Python tests, 18 dashboard tests.
 
+## 29 Dec 2026
+- Fixed: a recording of an app that nobody used said "Nothing blocked the event loop", which looks like good news. Now the page,
+  the PDF and the command line say that the app did almost nothing and ask for a new recording.
+- The limit is 1% working time. Measured on the demo app: 0.1 to 0.3% with no visitors, 0.9% with 20 fast requests a second,
+  5.5% with one slow request a second.
+- Fixed two tests that could fail for the wrong reason: one when two test runs share the computer, one on a very busy laptop.
+- Now 139 Python tests, 18 dashboard tests.
+
 **Next**
 - Try TachyonPulse on other real open source apps.
