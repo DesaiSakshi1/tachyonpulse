@@ -3,6 +3,7 @@
 import subprocess
 import time
 
+import psutil
 import pytest
 from fastapi.testclient import TestClient
 
@@ -29,9 +30,11 @@ def test_label_names_the_program_and_never_its_arguments(cmdline, label):
 
 def test_running_app_is_listed_once_and_we_are_not(target_pid):
     rows = TestClient(server.app, base_url="http://127.0.0.1").get("/api/processes").json()
-    targets = [row for row in rows if row["name"] == "target.py"]
     # A Windows venv starts python.exe twice; only the one that runs the code can be recorded.
-    assert [row["pid"] for row in targets] == [target_pid]
+    # Another test run may have its own target.py, so look at this one and the process that started it.
+    family = {target_pid, psutil.Process(target_pid).ppid()}
+    targets = [row for row in rows if row["pid"] in family]
+    assert [(row["pid"], row["name"]) for row in targets] == [(target_pid, "target.py")]
     assert targets[0]["memory_mb"] > 0 and targets[0]["started_at"]
     assert processes.os.getpid() not in [row["pid"] for row in rows]
 

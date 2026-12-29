@@ -75,7 +75,8 @@ def probe_while(work, tmp_path, seconds=0.4):
     asyncio.run(main())
     blocks = json.loads(output.read_text())["blocks"]
     output.unlink()
-    return {block["coroutine"]: block for block in blocks}
+    # On a busy computer main() itself can be held up. It is only the helper here, so it is left out.
+    return {block["coroutine"]: block for block in blocks if not block["coroutine"].endswith(".main")}
 
 
 @pytest.mark.parametrize(
