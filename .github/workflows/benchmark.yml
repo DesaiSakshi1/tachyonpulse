@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest] # Linux misses the 2% goal, so this run looks for a cheaper setting there
-        part: [1, 2, 3, 4, 5, 6] # more machines: more rounds, and not one lucky computer
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] # more machines: more rounds, and not one lucky computer
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -27,7 +27,9 @@ jobs:
         run: sudo sysctl kernel.yama.ptrace_scope=0
       - name: Benchmark
         shell: bash
+        # Rule fixed before the run: of 100m, 75m and 50m take the highest rate whose mean drop plus two standard errors is
+        # below 2%. Then measure that one again in a new run. It counts only if it passes twice.
         run: |
-          python -u -m benchmarks.overhead 20 100 100b 75 75b | tee result.txt
+          python -u -m benchmarks.overhead 20 100 100m 75m 50m | tee result.txt
           { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           while read -r line; do echo "::notice title=${{ matrix.os }} ${{ matrix.part }}::$line"; done < <(tail -7 result.txt)

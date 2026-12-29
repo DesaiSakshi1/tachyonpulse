@@ -11,6 +11,7 @@ drifts (heat, other programs) hit all of them equally:
   control    no profiler again: shows how big plain noise is
   N Hz       profiler attached, taking N samples per second
   Nb Hz      the same, saved in Tachyon's compact binary format
+  Nm Hz      N samples per second of the main thread only
 
 A rate passes the 2% goal only if its mean drop plus two standard errors is below 2%.
 """
@@ -59,7 +60,8 @@ async def throughput():
 
 
 def measure(pid, rate, folder):
-    """Measure one round. `rate` is samples per second ("100", or "100b" for binary), or None."""
+    """Measure one round. `rate` is samples per second ("100", "100b" for binary or "100m" for the main
+    thread only), or None."""
     profiler = None
     if rate:
         # The same options `tachyonpulse record` uses, running for the whole round.
@@ -67,9 +69,9 @@ def measure(pid, rate, folder):
             pid,
             SECONDS + 3,
             Path(folder) / "out",
-            all_threads=True,
+            all_threads=not rate.endswith("m"),
             fmt="binary" if rate.endswith("b") else "gecko",
-            rate=int(rate.rstrip("b")),
+            rate=int(rate.rstrip("bm")),
         )
         profiler = subprocess.Popen(options, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(WARMUP)
