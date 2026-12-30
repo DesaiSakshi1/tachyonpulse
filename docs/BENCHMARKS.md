@@ -74,6 +74,21 @@ An earlier run (one machine each, 30 blocks) measured the normal rate:
 None of them passes: 75 samples/s is the best, but 1.9 plus two standard errors is 2.5. The binary format did not help.
 So light mode stays at 100 samples/s, and the 2% goal is still open on Linux.
 
+**Only the main thread (29 Dec 2026).** The event loop normally runs in the main thread, so reading only that thread is less work.
+Ten Linux machines, 20 blocks on each. Before the run I decided: take the highest rate that passes, then measure it again.
+
+| Round | Linux | Hidden 50 ms sleep found (laptop) |
+|---|---|---|
+| Control (no profiler) | -1.2% ± 0.4 | |
+| 100 samples/s, all threads (light mode) | +1.4% ± 0.4 | 20 of 20 |
+| 100 samples/s, main thread | +0.9% ± 0.4 | 20 of 20 |
+| 75 samples/s, main thread | +0.5% ± 0.5 | 20 of 20 |
+| 50 samples/s, main thread | +0.8% ± 0.4 | 14 of 20 |
+
+By the rule, 100 samples/s of the main thread passes. I do not count it yet: the control should be near zero, but it is -1.2%, so the
+baseline rounds were slow by chance and every number looks too good. Against the average of both rounds without a profiler, the main thread
+costs about 1.5%, too close to 2% to be sure. A second run with this fairer comparison decides. Until then light mode stays as it is.
+
 **What light mode still finds.** On the demo app, 20 calls to the hidden 50 ms sleep were recorded at each rate:
 
 | Samples/s | Found | Measured length |

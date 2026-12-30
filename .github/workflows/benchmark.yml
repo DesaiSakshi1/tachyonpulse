@@ -27,9 +27,9 @@ jobs:
         run: sudo sysctl kernel.yama.ptrace_scope=0
       - name: Benchmark
         shell: bash
-        # Rule fixed before the run: of 100m, 75m and 50m take the highest rate whose mean drop plus two standard errors is
-        # below 2%. Then measure that one again in a new run. It counts only if it passes twice.
+        # Second run for 100m, which passed once (docs/BENCHMARKS.md). Rule fixed before the run: it counts only if the mean
+        # drop plus two standard errors is below 2% again, now against the average of both rounds without a profiler.
         run: |
-          python -u -m benchmarks.overhead 20 100 100m 75m 50m | tee result.txt
+          python -u -m benchmarks.overhead 30 100 100m | tee result.txt
           { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           while read -r line; do echo "::notice title=${{ matrix.os }} ${{ matrix.part }}::$line"; done < <(tail -7 result.txt)

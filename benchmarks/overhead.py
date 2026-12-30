@@ -13,6 +13,7 @@ drifts (heat, other programs) hit all of them equally:
   Nb Hz      the same, saved in Tachyon's compact binary format
   Nm Hz      N samples per second of the main thread only
 
+Each rate is compared with the average of the two rounds without a profiler, so one lucky round counts less.
 A rate passes the 2% goal only if its mean drop plus two standard errors is below 2%.
 """
 
@@ -98,12 +99,13 @@ def main(blocks, rates):
                     speed[name], cpu = measure(pid, rounds[name], folder)
                     load_cpu.append(cpu)
                 for name, values in drops.items():
-                    values.append(100 * (speed["baseline"] - speed[name]) / speed["baseline"])
+                    plain = speed["baseline"] if name == "control" else (speed["baseline"] + speed["control"]) / 2
+                    values.append(100 * (plain - speed[name]) / plain)
                 print(
                     f"block {block + 1:>2}: " + ", ".join(f"{n} {speed[n]:.0f}" for n in rounds) + " req/s", flush=True
                 )
 
-        print("\nDrop in requests per second compared with the baseline:")
+        print("\nDrop in requests per second compared with no profiler:")
         for name, values in drops.items():
             error = statistics.stdev(values) / len(values) ** 0.5
             mean, median = statistics.mean(values), statistics.median(values)
