@@ -1,4 +1,4 @@
-"""Build the two documents in docs/ from their Markdown: the viva book (Word) and the product report (PDF).
+"""Build the documents in docs/ from their Markdown: viva book and work distribution (Word), product report (PDF).
 
 Usage:  python tools/build_report.py
 Needs:  pip install -e .[dev]
@@ -331,7 +331,12 @@ def build_pdf(md_text, target):
 
 
 if __name__ == "__main__":
-    book, product = DOCS / "TachyonPulse_Viva_Report.docx", DOCS / "TachyonPulse_Product_Report.pdf"
-    build_word((DOCS / "VIVA_REPORT.md").read_text(encoding="utf-8")).save(book)
+    words = {
+        "VIVA_REPORT.md": "TachyonPulse_Viva_Report.docx",
+        "WORK_DISTRIBUTION.md": "TachyonPulse_Work_Distribution.docx",
+    }
+    for source, word in words.items():
+        build_word((DOCS / source).read_text(encoding="utf-8")).save(DOCS / word)
+    product = DOCS / "TachyonPulse_Product_Report.pdf"
     build_pdf((DOCS / "PRODUCT_REPORT.md").read_text(encoding="utf-8"), product)
-    print(f"Wrote {book} and {product}")
+    print("Wrote", *words.values(), product.name)

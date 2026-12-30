@@ -1,4 +1,4 @@
-"""The PDF report: right content, printable, and safe with names from an unknown program."""
+"""The PDF and HTML reports: right content, printable, and safe with names from an unknown program."""
 
 import re
 from io import BytesIO
@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
-from tachyonpulse import cli, report, server, storage
+from tachyonpulse import cli, report, report_html, server, storage
 
 BLOCK = {
     "coroutine": "blocking",
@@ -133,3 +133,47 @@ def test_cli_writes_the_report_to_a_file(tmp_path, capsys):
     assert cli.main(["report", str(save()), "-o", str(output)]) == 0
     assert "app.py, line 62" in read(output.read_bytes())
     assert str(output) in capsys.readouterr().out
+
+
+def html_report(**changes):
+    return report_html.build(storage.get_profile(save(**changes)))
+
+
+def test_html_report_shows_the_blocking_line_and_only_working_time():
+    html = html_report(name="shop.py", kinds=KINDS)
+    assert "blocked 2 times, for 100 ms of 5 s" in html
+    assert "time.sleep(0.05)" in html and "await asyncio.sleep()" in html
+    assert 'title="app.py:blocking, 75.0%"' in html
+    assert "_poll" not in html and "Handle._run" not in html
+
+
+def test_names_and_code_cannot_run_in_the_html_report():
+    evil = "<script>alert(1)</script>"
+    block = {**BLOCK, "code": evil, "coroutine": evil}
+    assert "<script" not in html_report(name=evil, folded=f"tid:1;{evil}:3 5", blockers=[block])
+
+
+@pytest.mark.parametrize(
+    ("changes", "text"),
+    [
+        ({"blockers": []}, "Nothing blocked the event loop"),
+        ({"blockers": [], "folded": f"{WAIT} 995\n{WORK} 5"}, "hardly used"),
+        ({"mode": "async", "blockers": []}, "await chains"),
+        ({"folded": "tid:1;selectors.py:EpollSelector.select:4 9"}, "only waited for work"),
+        ({"blockers": [BLOCK]}, "blocked once"),
+        ({"computer_busy": 92.0}, "92% busy"),
+    ],
+)
+def test_html_report_for_other_recordings(changes, text):
+    assert text in html_report(**changes)
+
+
+def test_html_report_downloads_from_the_api_and_the_command_line(tmp_path):
+    client = TestClient(server.app, base_url="http://127.0.0.1")
+    response = client.get(f"/api/profiles/{save()}/report?form=html")
+    assert response.headers["content-type"].startswith("text/html")
+    assert ".html" in response.headers["content-disposition"]
+    assert client.get(f"/api/profiles/{save()}/report?form=exe").status_code == 422
+    output = tmp_path / "slow.html"
+    assert cli.main(["report", str(save()), "-o", str(output)]) == 0
+    assert "app.py:62" in output.read_text(encoding="utf-8")

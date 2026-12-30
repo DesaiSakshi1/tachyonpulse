@@ -59,7 +59,7 @@ Each requirement from the official project document, where it lives in the code,
 | R8 | Differential flamegraph (before vs after) | `diff.py`, `Compare.jsx` | `test_diff.py`, browser check | Done |
 | R9 | Live streaming over WebSockets, update every 2 s | `live.py`, `server.py /api/live`, `Live.jsx` | `test_live.py` (7 tests, one on a real process), browser check | Done |
 | R10 | Hung-process snapshot when the health check times out | `hung.py` (`profiling.sampling dump`), `Health.jsx` | `test_hung.py` (one test on a real process), browser check | Done |
-| R11 | Search, blocker alerts, PDF report export | `Workspace.jsx`, `Live.jsx`, `report.py` | `profile.test.js`, `test_report.py`, browser check | Done |
+| R11 | Search, blocker alerts, HTML report export (and PDF) | `Workspace.jsx`, `Live.jsx`, `report_html.py`, `report.py` | `profile.test.js`, `test_report.py`, browser check | Done |
 | R12 | Database integration | `storage.py` (SQLite, foreign keys, index) | `test_server.py` | Done |
 | R13 | Deployment and working demo | `Dockerfile`, `compose.yaml` | CI job `docker`: builds both containers on Linux and records the demo app | Done |
 

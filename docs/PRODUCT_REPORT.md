@@ -14,7 +14,7 @@
 
 TachyonPulse shows which line of code makes a running web application slow.
 
-| 20 of 20 | 0 | 157 | 0.5% |
+| 20 of 20 | 0 | 166 | 0.5% |
 |---|---|---|---|
 | hidden 50 ms stalls found in testing | restarts or code changes needed | automatic tests on every change | slowdown in light mode on Windows (2.4% on Linux) |
 
@@ -102,7 +102,7 @@ by default), that is a block.
 | Server | FastAPI with a REST and a WebSocket interface |
 | Storage | SQLite with foreign keys and an index |
 | Dashboard | React 19 and d3-flame-graph, in a light and a dark theme |
-| Reports | ReportLab, A4 PDF in pure black and white |
+| Reports | A4 PDF (ReportLab) and a single HTML file, both in black and white |
 | Delivery | Docker Compose, with automatic checks on GitHub Actions |
 
 ### Two ways to measure a block
@@ -125,7 +125,7 @@ Every change is tested automatically.
 
 | Check | Result |
 |---|---|
-| Python tests | 139 passed, about 96% of the code covered |
+| Python tests | 148 passed, about 96% of the code covered |
 | Dashboard tests | 18 passed |
 | Code style | No problems found |
 | Docker on Linux | Both containers are built, a recording is made and a snapshot is taken |

@@ -6,11 +6,12 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Response, WebSocket, WebSocketDisconnect, status
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from tachyonpulse import blocker, diff, folded, hung, live, processes, recorder, report, sources, storage
+from tachyonpulse import blocker, diff, folded, hung, live, processes, recorder, report, report_html, sources, storage
 from tachyonpulse.sampler import SamplerError
 
 app = FastAPI(title="TachyonPulse")
@@ -66,13 +67,15 @@ def get_profile(profile_id: int) -> dict:
 
 
 @app.get("/api/profiles/{profile_id}/report")
-def download_report(profile_id: int) -> Response:
-    """The recording as a PDF, to print or to send to someone who does not have TachyonPulse."""
+def download_report(profile_id: int, form: Literal["pdf", "html"] = "pdf") -> Response:
+    """The recording as one file for someone who does not have TachyonPulse: a PDF to print, or a page to click."""
     profile = storage.get_profile(profile_id)
     if profile is None:
         raise HTTPException(404, "Profile not found")
-    name = f"tachyonpulse-report-{profile_id}.pdf"
+    name = f"tachyonpulse-report-{profile_id}.{form}"
     headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+    if form == "html":
+        return HTMLResponse(report_html.build(profile), headers=headers)
     return Response(report.build(profile), media_type="application/pdf", headers=headers)
 
 

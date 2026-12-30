@@ -26,6 +26,7 @@ flowchart LR
 | `exact.py`, `probe.py` | Exact detector: puts a small `sys.monitoring` probe into the app, waits for its answer |
 | `hung.py` | Checks a health page and saves a snapshot of all threads and tasks when the app stops answering |
 | `report.py` | One recording as a printable PDF report (ReportLab) |
+| `report_html.py` | The same recording as one HTML file that opens in any browser |
 | `report_design.py`, `fonts/` | The look of every report, only black ink for office printers: fonts, cover, tables and charts |
 | `storage.py` | Saves profiles, blockers and snapshots in SQLite |
 | `diff.py` | Compares two recordings by each function's share of the samples |

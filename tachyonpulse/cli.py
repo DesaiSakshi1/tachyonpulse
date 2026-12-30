@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from tachyonpulse import blocker, diff, folded, hung, report, storage
+from tachyonpulse import blocker, diff, folded, hung, report, report_html, storage
 from tachyonpulse.recorder import DEFAULT_SECONDS, busy_warning, record
 from tachyonpulse.sampler import SamplerError, build_attach_command
 
@@ -89,8 +89,8 @@ def build_parser() -> argparse.ArgumentParser:
     top = sub.add_parser("top", help="show the busiest functions of a saved profile")
     top.add_argument("-n", "--limit", type=int, default=folded.TOP_LIMIT)
     blockers = sub.add_parser("blockers", help="show the event-loop blockers of a saved profile")
-    export = sub.add_parser("report", help="write a saved profile as a PDF to print or send")
-    export.add_argument("-o", "--output", help="file name (default report-<id>.pdf)")
+    export = sub.add_parser("report", help="write a saved profile as a PDF or HTML file")
+    export.add_argument("-o", "--output", help="file name, .pdf or .html (default report-<id>.pdf)")
     for command in (top, blockers, export):
         command.add_argument("id", type=int, help="profile id printed by `record`")
 
@@ -142,7 +142,10 @@ def main(argv: list[str] | None = None) -> int:
             print_top(profile, args.limit)
         elif args.command == "report":
             output = Path(args.output or f"report-{args.id}.pdf")
-            output.write_bytes(report.build(profile))
+            if output.suffix.lower() in (".html", ".htm"):
+                output.write_text(report_html.build(profile), encoding="utf-8")
+            else:
+                output.write_bytes(report.build(profile))
             print(f"Wrote {output}")
         else:
             print_blockers(profile)

@@ -29,11 +29,11 @@ new Tachyon sampling profiler (`profiling.sampling`, PEP 799).
 | 1 | PID attach CLI around `profiling.sampling` | Chaotic FastAPI target app |
 | 2 | Async-aware stack walking | React flamegraph UI (static) |
 | 3 | Differential analysis (commit A vs B) | Live WebSocket streaming |
-| 4 | Hung-process snapshots | Search, blocker alerts, PDF reports |
+| 4 | Hung-process snapshots | Search, blocker alerts, HTML and PDF reports |
 
 ## Status
 All features of the four-week plan are built: sampler, async view, blocker detection (from samples, or exact with
-`sys.monitoring`), comparing recordings, live streaming, hung-app snapshots, search, blocker alerts and PDF reports.
+`sys.monitoring`), comparing recordings, live streaming, hung-app snapshots, search, blocker alerts, and HTML and PDF reports.
 The 50 ms detection check passes. The "below 2% overhead" goal is met on Windows in light mode (0.5%), but not on Linux
 (2.4%). Normal mode costs a fully busy app about 10%, see
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
@@ -80,6 +80,7 @@ python -m tachyonpulse diff <OLD_ID> <NEW_ID>      # what changed between two re
 python -m tachyonpulse record <PID> --light        # a tenth of the samples: slows a live app down less
 python -m tachyonpulse record <PID> --exact        # exact block times: runs a small probe inside the app
 python -m tachyonpulse report <PROFILE_ID> -o report.pdf   # an A4 report to print or send
+python -m tachyonpulse report <PROFILE_ID> -o report.html  # the same recording as one web page
 python -m tachyonpulse snapshot <PID>              # where is every thread and task right now
 python -m tachyonpulse watch <PID> --url http://127.0.0.1:8001/health  # snapshot when the app freezes
 # Live view: in the dashboard, pick an app and press Watch live (updates every 2 s)

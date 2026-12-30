@@ -23,7 +23,6 @@ TITLE = "Application Performance Report"
 COVER_BARS = 110
 MIN_SHARE = 0.002  # bars under 0.2% of the width cannot be seen, so they are left out
 MAX_DEPTH = 40  # shortcut: deeper calls do not fit on one page; split the chart if a report ever needs them
-# Functions in which an event loop only waits for work. The dashboard uses the same rule (profile.js).
 
 # The same limits as the dashboard (lib.js). 100 ms is what asyncio's debug mode calls a slow callback.
 RATINGS = (
@@ -67,7 +66,7 @@ def _priority(ms: float) -> design.Rating:
     return design.Rating(_rating(ms)[0], _rating(ms)[2])
 
 
-def _working_stacks(stacks: Stacks, kinds: dict[str, str]) -> Stacks:
+def working_stacks(stacks: Stacks, kinds: dict[str, str]) -> Stacks:
     """Keep what the event loop worked on: no waiting, no other threads (they may only be sleeping) and, when it is
     known whose code is whose, only the user's own code. Without an event loop every thread stays."""
     small: Stacks = Counter()
@@ -84,7 +83,7 @@ def _working_stacks(stacks: Stacks, kinds: dict[str, str]) -> Stacks:
     return small
 
 
-def _group(blocks: list[dict]) -> list[dict]:
+def group_blocks(blocks: list[dict]) -> list[dict]:
     """Blocks on the same line are one finding. Worst first."""
     groups: dict[tuple, dict] = {}
     for block in blocks:
@@ -100,7 +99,7 @@ def _place(finding: dict) -> str:
     return safe(f"{PureWindowsPath(finding['file']).name}, line {finding['line']}")
 
 
-def _advice(code: str) -> str:
+def advice_for(code: str) -> str:
     return next((text for pattern, text in ADVICE if re.search(pattern, code)), DEFAULT_ADVICE)
 
 
@@ -243,7 +242,7 @@ def _summary(profile: dict, findings: list[dict], busy: float | None) -> list:
         design.table(rows, (0.07, 0.32, 0.31, 0.13, 0.17), (3,)),
         design.panel([
             Paragraph("Where to start", H3),
-            Paragraph(f"<b>{safe(worst['coroutine'])}()</b>, {_place(worst)}. {_advice(worst['code'])}", BODY),
+            Paragraph(f"<b>{safe(worst['coroutine'])}()</b>, {_place(worst)}. {advice_for(worst['code'])}", BODY),
         ]),
     ]  # fmt: skip
 
@@ -255,7 +254,7 @@ def _finding(n: int, finding: dict, seconds: int) -> list:
         lines = lines[1:]
     while not lines[-1]["code"].strip():
         lines = lines[:-1]
-    advice = [Paragraph("Recommendation", H3), Paragraph(_advice(code), BODY)]
+    advice = [Paragraph("Recommendation", H3), Paragraph(advice_for(code), BODY)]
     if ADVICE[0][0] and re.search(ADVICE[0][0], code):
         change = re.sub(ADVICE[0][0], "await asyncio.sleep(", code)
         advice.append(Paragraph(f"<b>{safe(change)}</b>", design.CODE))
@@ -328,7 +327,7 @@ def _work(profile: dict, stacks: Stacks) -> list:
 def _plan(findings: list[dict]) -> list:
     """What to do, with empty fields to fill in on paper."""
     actions = [
-        [f"{n:02}", f"<b>{safe(f['coroutine'])}()</b>, {_place(f)}<br/>{_advice(f['code'])}", "", ""]
+        [f"{n:02}", f"<b>{safe(f['coroutine'])}()</b>, {_place(f)}<br/>{advice_for(f['code'])}", "", ""]
         for n, f in enumerate(findings, 1)
     ] + [["", "Record the application again and compare it with this report.", "", ""]]
     sign = [["Role", "Name", "Signature", "Date"]]
@@ -396,7 +395,7 @@ def build(profile: dict) -> bytes:
     name, number = plain(profile["name"] or f"Process {profile['pid']}"), f"TP-{profile['id']:04}"
     recorded = datetime.fromisoformat(profile["created_at"]).astimezone()
     stacks = folded.parse(profile["folded"])
-    findings = _group(profile["blockers"])
+    findings = group_blocks(profile["blockers"])
     if profile["mode"] == "async":
         result = "Not rated: this view does not measure blocking"
     elif findings:
@@ -423,7 +422,7 @@ def build(profile: dict) -> bytes:
         NextPageTemplate("page"), PageBreak(), *_contents(facts), PageBreak(),
         *_summary(profile, findings, folded.loop_busy(stacks)), PageBreak(),
         *_findings(profile, findings), PageBreak(),
-        *_work(profile, _working_stacks(stacks, profile["kinds"])), PageBreak(),
+        *_work(profile, working_stacks(stacks, profile["kinds"])), PageBreak(),
         *(_plan(findings) + [PageBreak()] if findings else []),
         *_method(profile, stacks.total(), len({stack[0] for stack in stacks})),
     ])  # fmt: skip

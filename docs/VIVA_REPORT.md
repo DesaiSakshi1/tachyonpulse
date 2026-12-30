@@ -6,7 +6,7 @@
 
 **Project:** TachyonPulse, a zero-overhead profiler for live Python apps
 
-**Last updated:** 27 Dec 2026
+**Last updated:** 29 Dec 2026
 
 ## How to use this report
 
@@ -597,7 +597,7 @@ There is only a dark theme now, because a hologram is made of light.
 
 ## 23 Dec 2026, the last three big features
 
-**1. HTML report** (a PDF since 27 Dec). Press **Download report** and one file is saved. Anyone can open it in a browser, without installing
+**1. HTML report** (since 27 Dec also as a PDF). Press **Download report** and one file is saved. Anyone can open it in a browser, without installing
 TachyonPulse. Every name from the app is escaped, so code text can never run as a script in the report.
 
 **2. Snapshot of a frozen app.** Imagine an app that stops answering completely.
@@ -1007,8 +1007,9 @@ The profiler uses the same processor as the app. If it wakes up less often, the 
 **67. Why did you write the pass rule before the test?**
 So I could not choose a rule that fits the result. That keeps the test fair.
 
-**68. Why is the report a PDF and not a web page?**
-A PDF looks the same on every computer and on paper. Companies print it, sign it and keep it in a file.
+**68. Why are there two kinds of report?**
+The PDF looks the same on every computer and on paper, so it is for printing and keeping. The HTML file opens in any browser and shows
+the share of a function when you point at its bar.
 
 **69. How do the page numbers get into the contents?**
 The document is built twice. The first pass finds the page of each heading, and the second pass prints it.
@@ -1058,6 +1059,14 @@ Only for the code that ran in those seconds. If the app was hardly used, the res
 Every sample shows where the event loop is. If it is in the waiting function (`select` or `_poll`) more than 99% of the time, the app had
 almost nothing to do.
 
+**83. How is the HTML report made safe?**
+Names and code come from an unknown program, so every one goes through `html.escape()`. A name such as `<script>` is shown as text and
+cannot run. A test checks this.
+
+**84. Did you use AI in this project?**
+Yes. Claude, an AI assistant, wrote much of the code and helped with the documents. The commits up to 29 Dec 2026 name it. I decided what to build, and I can explain how each
+part works and why it was made that way.
+
 # Current status
 
 | Part | Status |
@@ -1071,6 +1080,6 @@ almost nothing to do.
 | Week 3: compare two profiles | Done |
 | Week 3: live streaming | Done |
 | Professional dashboard: app list, search, only my code, source lines | Done |
-| Week 4: hung-app snapshots, PDF report, sys.monitoring | Done |
+| Week 4: hung-app snapshots, HTML and PDF reports, sys.monitoring | Done |
 | Docker Compose | Done, tested on Linux by GitHub |
 | Final: report, slides, demo video | Done |

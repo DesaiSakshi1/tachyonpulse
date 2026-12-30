@@ -168,7 +168,12 @@ No work on 15 to 17 Dec.
 - The limit is 1% working time. Measured on the demo app: 0.1 to 0.3% with no visitors, 0.9% with 20 fast requests a second,
   5.5% with one slow request a second.
 - Fixed two tests that could fail for the wrong reason: one when two test runs share the computer, one on a very busy laptop.
-- Now 139 Python tests, 18 dashboard tests.
+- Compared the project with the official documents. The plan asks for an HTML report, but since 27 Dec there was only a PDF. The HTML
+  report is back (`report_html.py`), in the same black and white style. The recording page has a button for each.
+- Added `docs/WORK_DISTRIBUTION.md` with a Word version. `CLAUDE.md` (internal notes) is no longer in the repository.
+- Overhead on Linux: recording only the main thread passed the 2% rule once (0.9% ± 0.4 on ten machines), but the control round was off by
+  1.2%, so it does not count yet. A second, fairer run is prepared.
+- Now 148 Python tests, 18 dashboard tests.
 
 **Next**
 - Try TachyonPulse on other real open source apps.

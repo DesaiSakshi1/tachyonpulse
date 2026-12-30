@@ -66,6 +66,7 @@ The mid write-ups for the Infotact portal (Project progress, Write-ups). Each on
 - Product report, slides and a demo video.
 - Recordings download as a professional PDF report, made for black and white printers. The dashboard has a light mode, and
   its timelines can be shown as points or as a bar graph.
+- HTML report next to the PDF, a warning when the computer was too busy or the app was hardly used, and a full screen button.
 - Two cheaper light mode settings tried on six Linux machines. Neither clearly passes (best: 1.9% ± 0.3).
 
 **Next:** try TachyonPulse on other real apps. The 2% goal on Linux is still open.

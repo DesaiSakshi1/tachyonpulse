@@ -44,6 +44,7 @@ export default function Recording({ recording, recordings, onDelete }) {
             </select>
           )}
           <a className="button" href={`/api/profiles/${recording.id}/report`} download>Download PDF report</a>
+          <a className="button" href={`/api/profiles/${recording.id}/report?form=html`} download>Download HTML</a>
           <DeleteButton what="recording" name={title(recording)} onDelete={() => onDelete(recording.id)} />
         </div>
       </header>
