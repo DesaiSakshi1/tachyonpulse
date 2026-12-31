@@ -6,7 +6,7 @@
 
 **Project:** TachyonPulse, a zero-overhead profiler for live Python apps
 
-**Last updated:** 29 Dec 2026
+**Last updated:** 31 Dec 2026
 
 ## How to use this report
 
@@ -1066,6 +1066,14 @@ cannot run. A test checks this.
 **84. Did you use AI in this project?**
 Yes. Claude, an AI assistant, wrote much of the code and helped with the documents. The commits up to 29 Dec 2026 name it. I decided what to build, and I can explain how each
 part works and why it was made that way.
+
+**85. You found a setting that passed the 2% goal. Why did you not use it?**
+Because it failed the second time. The first run said 0.9%, but the app was also slow without my tool that day. In a fairer run it was
+2.1%. I had decided before that it must pass twice.
+
+**86. Why is there no login?**
+The tool can read another program's memory, so its page opens only on the same computer. To share it on a server, I would add login
+and HTTPS first.
 
 # Current status
 

@@ -87,7 +87,19 @@ Ten Linux machines, 20 blocks on each. Before the run I decided: take the highes
 
 By the rule, 100 samples/s of the main thread passes. I do not count it yet: the control should be near zero, but it is -1.2%, so the
 baseline rounds were slow by chance and every number looks too good. Against the average of both rounds without a profiler, the main thread
-costs about 1.5%, too close to 2% to be sure. A second run with this fairer comparison decides. Until then light mode stays as it is.
+costs about 1.5%, too close to 2% to be sure. A second run with this fairer comparison decides.
+
+**The second run (30 Dec 2026).** Ten Linux machines, 30 blocks on each, compared with the average of both rounds without a profiler:
+
+| Round | Linux | Plus two standard errors |
+|---|---|---|
+| Control (no profiler) | -0.3% ± 0.2 | |
+| 100 samples/s, all threads (light mode) | +2.5% ± 0.3 | 3.1% |
+| 100 samples/s, main thread | +2.1% ± 0.25 | 2.6% |
+
+It does not pass. The control is close to zero this time, so these numbers are the more reliable ones, and the first pass was luck.
+Light mode stays as it is: reading only the main thread saves about 0.3% but would miss an event loop in another thread.
+The 2% goal is met on Windows and still open on Linux, where light mode costs about 2.4%.
 
 **What light mode still finds.** On the demo app, 20 calls to the hidden 50 ms sleep were recorded at each rate:
 

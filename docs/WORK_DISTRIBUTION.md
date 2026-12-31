@@ -26,8 +26,8 @@ Every task is assigned to Sakshi Santosh Desai.
 |---|---|---|
 | Week 1, 10 to 16 Dec | Attach to a running app by PID, demo app with planted bugs, blocker detector, database, API, first dashboard | Done |
 | Week 2, 17 to 23 Dec | Async view, flame graph dashboard, compare two recordings, live view, app freeze snapshots, exact detector, automatic tests on GitHub | Done |
-| Week 3, 24 to 30 Dec | Docker, website, overhead measurements, light mode, PDF and HTML reports, slides, product report, demo video | In progress |
-| Week 4, 31 Dec to 6 Jan | Try the tool on other real apps, fix what that shows, last tests and documents | Planned |
+| Week 3, 24 to 30 Dec | Docker, website, overhead measurements, light mode, PDF and HTML reports, slides, product report, demo video | Done |
+| Week 4, 31 Dec to 6 Jan | Try the tool on other real apps, fix what that shows, last tests and documents | In progress |
 | Final review, 5 to 10 Jan | Demonstration, viva, final submission | Planned |
 
 Some work was finished earlier than the official plan: comparing recordings, the live view and the freeze snapshots belong to
@@ -55,3 +55,4 @@ Weeks 3 and 4.
 | Date | Change |
 |---|---|
 | 29 Dec 2026 | First version. If the team or the tasks change, this document is updated. |
+| 31 Dec 2026 | Week 3 is done, Week 4 has started. |

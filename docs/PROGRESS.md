@@ -175,5 +175,11 @@ No work on 15 to 17 Dec.
   1.2%, so it does not count yet. A second, fairer run is prepared.
 - Now 148 Python tests, 18 dashboard tests.
 
+## 31 Dec 2026
+- Read the second Linux run (ten machines, started by the push of 30 Dec). Recording only the main thread costs 2.1% ± 0.25, so it does
+  not pass the 2% rule. The first pass was luck: that day the rounds without a profiler were slow.
+- Light mode stays as it is. The goal is met on Windows (0.5%) and open on Linux (about 2.4%).
+- Learned: fix the rule before the measurement, and measure a good result twice.
+
 **Next**
 - Try TachyonPulse on other real open source apps.
