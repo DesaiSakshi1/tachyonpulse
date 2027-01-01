@@ -12,6 +12,9 @@ function Finding({ recording, rows }) {
     return <p className="finding"><strong>The app did almost nothing during this recording</strong>, so slow code had no chance to show up. Use the app while it records, and record it again.</p>
   }
   const busy = loopBusy(recording.tree)
+  if (!rows.length && busy === null) {
+    return <p className="finding"><strong>This app ran no asyncio event loop</strong>, so there was nothing to block. The flame graph shows where the time went.</p>
+  }
   const working = busy !== null && ` It was working ${busy.toFixed(0)}% of the time and waiting for the rest.`
   if (!rows.length) return <p className="finding"><strong>Nothing blocked the event loop</strong> for more than 20 ms.{working}</p>
   const total = rows.reduce((sum, b) => sum + b.total, 0)

@@ -72,6 +72,8 @@ def _finding(profile: dict, stacks: folded.Stacks) -> str:
         total = sum(b["duration_ms"] for b in blocks)
         times = "once" if len(blocks) == 1 else f"{len(blocks)} times"
         return f"The event loop was blocked {times}, for {total:.0f} ms of {profile['duration']} s in total."
+    if folded.loop_busy(stacks) is None:
+        return "This app ran no asyncio event loop, so there was nothing to block. See where the time went below."
     if folded.is_idle(stacks):
         return "The app was hardly used, so it cannot be rated. Use it while it records, and record it again."
     return f"Nothing blocked the event loop for more than {blocker.DEFAULT_THRESHOLD_MS} ms."

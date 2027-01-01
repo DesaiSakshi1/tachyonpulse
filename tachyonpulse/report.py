@@ -186,7 +186,15 @@ def _summary(profile: dict, findings: list[dict], busy: float | None) -> list:
             "It follows asyncio tasks along their full await chains. This view does not measure blocking lines. Record "
             "the application again in the Threads view to find them.", BODY,
         ), *caution]  # fmt: skip
-    if not findings and busy is not None and busy < folded.IDLE_PERCENT:
+    if not findings and busy is None:
+        return design.heading(title, "This application ran no asyncio event loop, so there was nothing to block.") + [
+            Paragraph(
+                f"The recording of <b>{name}</b> shows ordinary threads only. The next pages show which functions took "
+                "the time.", BODY,
+            ),
+            *caution,
+        ]  # fmt: skip
+    if not findings and busy < folded.IDLE_PERCENT:
         return design.heading(title, "The application was hardly used, so it cannot be rated.") + [
             design.figures([("<1%", "of the time working"), (f"{seconds} s", "recorded")], strong=True),
             Paragraph(
@@ -400,6 +408,8 @@ def build(profile: dict) -> bytes:
         result = "Not rated: this view does not measure blocking"
     elif findings:
         result = f"{_count(len(findings), 'finding')}, highest priority: {_rating(findings[0]['longest'])[0]}"
+    elif folded.loop_busy(stacks) is None:
+        result = "Not rated: no event loop"
     else:
         result = "Not rated: hardly used" if folded.is_idle(stacks) else "No blocking found"
     levels = _levels(profile["blockers"], profile["duration"])

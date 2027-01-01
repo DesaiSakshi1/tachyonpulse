@@ -14,7 +14,7 @@
 
 TachyonPulse shows which line of code makes a running web application slow.
 
-| 20 of 20 | 0 | 166 | 0.5% |
+| 20 of 20 | 0 | 172 | 0.5% |
 |---|---|---|---|
 | hidden 50 ms stalls found in testing | restarts or code changes needed | automatic tests on every change | slowdown in light mode on Windows (2.4% on Linux) |
 
@@ -125,7 +125,7 @@ Every change is tested automatically.
 
 | Check | Result |
 |---|---|
-| Python tests | 148 passed, about 96% of the code covered |
+| Python tests | 154 passed, about 96% of the code covered |
 | Dashboard tests | 18 passed |
 | Code style | No problems found |
 | Docker on Linux | Both containers are built, a recording is made and a snapshot is taken |

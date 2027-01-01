@@ -97,7 +97,8 @@ def test_very_deep_calls_and_many_findings_still_fit():
 @pytest.mark.parametrize(
     ("changes", "expected"),
     [
-        ({"blockers": []}, "Nothing blocked the event loop"),
+        ({"blockers": []}, "ran no asyncio event loop"),
+        ({"blockers": [], "folded": f"{WAIT} 1\n{WORK} 1"}, "Nothing blocked the event loop"),
         ({"mode": "async", "blockers": []}, "await chains"),
         ({"folded": "tid:1;selectors.py:EpollSelector.select:4 9"}, "only waited for work"),
         ({"blockers": [BLOCK]}, "blocked once"),
@@ -156,7 +157,8 @@ def test_names_and_code_cannot_run_in_the_html_report():
 @pytest.mark.parametrize(
     ("changes", "text"),
     [
-        ({"blockers": []}, "Nothing blocked the event loop"),
+        ({"blockers": []}, "ran no asyncio event loop"),
+        ({"blockers": [], "folded": f"{WAIT} 1\n{WORK} 1"}, "Nothing blocked the event loop"),
         ({"blockers": [], "folded": f"{WAIT} 995\n{WORK} 5"}, "hardly used"),
         ({"mode": "async", "blockers": []}, "await chains"),
         ({"folded": "tid:1;selectors.py:EpollSelector.select:4 9"}, "only waited for work"),

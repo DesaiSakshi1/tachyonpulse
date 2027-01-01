@@ -181,5 +181,17 @@ No work on 15 to 17 Dec.
 - Light mode stays as it is. The goal is met on Windows (0.5%) and open on Linux (about 2.4%).
 - Learned: fix the rule before the measurement, and measure a good result twice.
 
+## 1 Jan 2027
+- Tried TachyonPulse on programs I did not write: Python's own file server (`http.server`) and documentation server (`pydoc`), and on
+  its own server. The thread recordings worked on all three.
+- Found and fixed: the first two have no asyncio event loop, but the result said "Nothing blocked the event loop. The application could
+  always answer." Now the page, the PDF, the HTML report and the command line say that the app ran no event loop.
+- Found and fixed: a recording of `pydoc` could not be opened (error 500). Its calls are 60 levels deep, and FastAPI's JSON writer already
+  fails at 50. The two endpoints that send a flame graph now use Python's own `json`. Tested with 900 levels.
+- Found, not fixed yet: `http.server` starts a new thread for every request, so its flame graph is cut into many small pieces.
+- Known limit: the exact detector could not run in `pydoc`, because the main thread there only waits. It says so.
+- Now 154 Python tests, 18 dashboard tests.
+
 **Next**
-- Try TachyonPulse on other real open source apps.
+- Put threads that do the same work together in the flame graph.
+- Try TachyonPulse on a real open source web app.

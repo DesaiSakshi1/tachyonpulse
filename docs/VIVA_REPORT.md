@@ -6,7 +6,7 @@
 
 **Project:** TachyonPulse, a zero-overhead profiler for live Python apps
 
-**Last updated:** 31 Dec 2026
+**Last updated:** 1 Jan 2027
 
 ## How to use this report
 
@@ -1074,6 +1074,17 @@ Because it failed the second time. The first run said 0.9%, but the app was also
 **86. Why is there no login?**
 The tool can read another program's memory, so its page opens only on the same computer. To share it on a server, I would add login
 and HTTPS first.
+
+**87. Did you try the tool on a program you did not write?**
+Yes, on two servers that come with Python: `http.server` and `pydoc`. That showed two mistakes, and I fixed both. They have no
+event loop, but my tool said nothing blocked it. And a recording with very deep calls could not be opened.
+
+**88. How does the tool know that an app has no event loop?**
+Every running asyncio loop has the function `run_forever` in its stack. If no sample contains it, the app ran no asyncio loop.
+
+**89. Why could a recording with deep calls not be opened?**
+A flame graph is nested data: every call sits inside its caller. FastAPI's JSON writer stops when the nesting is too deep, at about 50
+calls. Python's own `json` module goes much deeper, so I use that for flame graphs.
 
 # Current status
 

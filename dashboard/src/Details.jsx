@@ -22,7 +22,7 @@ export function BlockerList({ rows, source, current, onPick, mode }) {
     return (
       <div className="side-empty">
         <h2>{mode === 'async' ? 'Function details' : 'Blocking lines'}</h2>
-        <p>{mode === 'async' ? 'Blocking lines are found by a recording in the Threads view.' : 'None. Nothing held the event loop for more than 20 ms.'}</p>
+        <p>{mode === 'async' ? 'Blocking lines are found by a recording in the Threads view.' : 'None in this recording.'}</p>
         <p>Click a bar to see who calls a function and what it calls.</p>
       </div>
     )

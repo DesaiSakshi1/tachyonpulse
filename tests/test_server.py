@@ -98,6 +98,16 @@ def test_times_from_a_busy_computer_come_with_a_warning(client, busy, warned):
     assert compared["before"]["warning"] == warning
 
 
+@pytest.mark.parametrize(
+    "url", ["/api/profiles/{0}", "/api/diff?before={0}&after={0}", "/api/profiles/{0}/report?form=html"]
+)
+def test_recordings_with_very_deep_calls_open(client, url):
+    deep = ";".join(f"app.py:f{n}:1" for n in range(900))  # Python stops at 1000 calls unless told otherwise
+    profile_id = storage.save_profile(1, 5, "threads", f"tid:1;{deep} 5")
+    response = client.get(url.format(profile_id))
+    assert response.status_code == 200 and "app.py:f899" in response.text
+
+
 @pytest.mark.parametrize(("working", "idle"), [(5, True), (10, False)])
 def test_a_recording_of_an_unused_app_is_marked_as_idle(client, working, idle):
     loop = "tid:1;base_events.py:BaseEventLoop.run_forever:600"

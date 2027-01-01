@@ -22,8 +22,12 @@ def print_top(profile: dict, limit: int) -> None:
 
 def print_blockers(profile: dict) -> None:
     if not profile["blockers"]:
+        stacks = folded.parse(profile["folded"])
+        if profile["mode"] == "threads" and folded.loop_busy(stacks) is None:
+            print("No asyncio event loop was seen, so there was nothing to block. `top` shows the busiest functions.")
+            return
         print("No event-loop blockers found.")
-        if folded.is_idle(folded.parse(profile["folded"])):
+        if folded.is_idle(stacks):
             print("The app did almost nothing during this recording. Use it while it records, and record it again.")
     for b in profile["blockers"]:
         print(f"{b['duration_ms']:>7} ms  {b['coroutine']}() blocked at {b['file']}:{b['line']}  {b['code']}")

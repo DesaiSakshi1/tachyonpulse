@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Response, WebSocket, WebSocketDisconnect, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -49,21 +49,24 @@ def list_profiles() -> list[dict]:
 
 
 @app.get("/api/profiles/{profile_id}")
-def get_profile(profile_id: int) -> dict:
+def get_profile(profile_id: int) -> JSONResponse:
     profile = storage.get_profile(profile_id)
     if profile is None:
         raise HTTPException(404, "Profile not found")
     stacks = folded.parse(profile.pop("folded"))
     source = {f"{b['file']}:{b['line']}": sources.around(b) for b in profile["blockers"]}
     warning = recorder.busy_warning(profile)
-    return {
-        **profile,
-        "warning": warning,
-        "idle": folded.is_idle(stacks),
-        "source": source,
-        "top": folded.top_functions(stacks),
-        "tree": folded.to_tree(stacks),
-    }
+    # JSONResponse, because FastAPI's own JSON writer fails on trees more than about 40 calls deep
+    return JSONResponse(
+        {
+            **profile,
+            "warning": warning,
+            "idle": folded.is_idle(stacks),
+            "source": source,
+            "top": folded.top_functions(stacks),
+            "tree": folded.to_tree(stacks),
+        }
+    )
 
 
 @app.get("/api/profiles/{profile_id}/report")
@@ -91,7 +94,7 @@ def _summary(profile: dict) -> dict:
 
 
 @app.get("/api/diff")
-def compare_profiles(before: int, after: int) -> dict:
+def compare_profiles(before: int, after: int) -> JSONResponse:
     """Compare two saved recordings: which functions take a bigger share of the time in `after`."""
     profiles = [storage.get_profile(profile_id) for profile_id in (before, after)]
     if None in profiles:
@@ -100,13 +103,15 @@ def compare_profiles(before: int, after: int) -> dict:
     if old["mode"] != new["mode"]:
         raise HTTPException(422, "Both recordings must use the same mode (Threads or Async)")
     old_stacks, new_stacks = folded.parse(old.pop("folded")), folded.parse(new.pop("folded"))
-    return {
-        "before": _summary(old),
-        "after": _summary(new),
-        "functions": diff.compare_functions(old_stacks, new_stacks),
-        "kinds": old["kinds"] | new["kinds"],
-        "tree": diff.compare_tree(old_stacks, new_stacks),
-    }
+    return JSONResponse(
+        {
+            "before": _summary(old),
+            "after": _summary(new),
+            "functions": diff.compare_functions(old_stacks, new_stacks),
+            "kinds": old["kinds"] | new["kinds"],
+            "tree": diff.compare_tree(old_stacks, new_stacks),
+        }
+    )
 
 
 def _from_this_computer(socket: WebSocket) -> bool:
