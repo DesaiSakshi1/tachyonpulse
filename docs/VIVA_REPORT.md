@@ -6,7 +6,7 @@
 
 **Project:** TachyonPulse, a zero-overhead profiler for live Python apps
 
-**Last updated:** 1 Jan 2027
+**Last updated:** 2 Jan 2027
 
 ## How to use this report
 
@@ -1085,6 +1085,17 @@ Every running asyncio loop has the function `run_forever` in its stack. If no sa
 **89. Why could a recording with deep calls not be opened?**
 A flame graph is nested data: every call sits inside its caller. FastAPI's JSON writer stops when the nesting is too deep, at about 50
 calls. Python's own `json` module goes much deeper, so I use that for flame graphs.
+
+**90. Which software model did you use, and why?**
+Incremental delivery with the V-model inside. I built one working piece after another, and every requirement has its own test. The
+requirements were fixed from the start, so each one could be paired with a test.
+
+**91. What are the four levels of testing in the V-model?**
+Unit: one function. Integration: parts together, such as the API and the database. System: the finished program, used as a person does.
+Acceptance: is every requirement met?
+
+**92. What did the full test show?**
+Every feature works. One goal is only partly met: the overhead is 0.5% on Windows but about 2.4% on Linux.
 
 # Current status
 

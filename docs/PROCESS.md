@@ -15,6 +15,7 @@ of the V has a matching test on the right:
 | Left side: plan | Right side: check |
 |---|---|
 | Requirement (from the official project document) | Acceptance test: the review check or a real-process demo |
+| The finished program | System test: every command (`tests/test_system.py`) and every feature in the browser |
 | Design (module and data flow, in ARCHITECTURE.md) | Integration test: API tests and the live attach test |
 | Code (one small function, one job) | Unit test: pytest or `node --test` |
 
@@ -62,6 +63,8 @@ Each requirement from the official project document, where it lives in the code,
 | R11 | Search, blocker alerts, HTML report export (and PDF) | `Workspace.jsx`, `Live.jsx`, `report_html.py`, `report.py` | `profile.test.js`, `test_report.py`, browser check | Done |
 | R12 | Database integration | `storage.py` (SQLite, foreign keys, index) | `test_server.py` | Done |
 | R13 | Deployment and working demo | `Dockerfile`, `compose.yaml` | CI job `docker`: builds both containers on Linux and records the demo app | Done |
+
+The full run of all levels is in TEST_REPORT.md.
 
 ## 4. Risks
 

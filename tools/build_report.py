@@ -1,4 +1,4 @@
-"""Build the documents in docs/ from their Markdown: viva book and work distribution (Word), product report (PDF).
+"""Build the documents in docs/ from Markdown: viva book, work distribution, test report (Word), product report (PDF).
 
 Usage:  python tools/build_report.py
 Needs:  pip install -e .[dev]
@@ -334,6 +334,7 @@ if __name__ == "__main__":
     words = {
         "VIVA_REPORT.md": "TachyonPulse_Viva_Report.docx",
         "WORK_DISTRIBUTION.md": "TachyonPulse_Work_Distribution.docx",
+        "TEST_REPORT.md": "TachyonPulse_Test_Report.docx",
     }
     for source, word in words.items():
         build_word((DOCS / source).read_text(encoding="utf-8")).save(DOCS / word)

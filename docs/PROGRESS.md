@@ -192,6 +192,13 @@ No work on 15 to 17 Dec.
 - Known limit: the exact detector could not run in `pydoc`, because the main thread there only waits. It says so.
 - Now 154 Python tests, 18 dashboard tests.
 
+## 2 Jan 2027
+- Tested the whole project with the V-model, level by level: unit, integration, system, acceptance. The result is in `docs/TEST_REPORT.md`.
+- New `tests/test_system.py`: 12 tests that type the real commands while the demo app runs. All planted bugs are found.
+- Every feature of the dashboard was used in Chrome: 38 checks passed. No new fault in the program.
+- Still open: overhead on Linux (about 2.4%), and many small pieces in the graph when an app starts a thread per request.
+- Now 166 Python tests, 18 dashboard tests.
+
 **Next**
 - Put threads that do the same work together in the flame graph.
 - Try TachyonPulse on a real open source web app.
